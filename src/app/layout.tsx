@@ -4,9 +4,9 @@ import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const SITE_NAME = "简历工坊";
-const SITE_TITLE = "简历工坊 · 简历制作与求职推荐";
+const SITE_TITLE = "简历工坊 · 本地 AI 简历制作与岗位匹配";
 const SITE_DESCRIPTION =
-  "在浏览器里写简历、切换模板、导出 PDF，并根据简历生成国内招聘网站的精准搜索入口。";
+  "在浏览器里写简历：8 套 A4 模板、JD 匹配与缺失技能提示、AI 改写与事实核对，支持 Word / PDF / ATS 导出；数据只保存在本机，无需登录。";
 
 export const metadata: Metadata = {
   metadataBase: SITE_URL,

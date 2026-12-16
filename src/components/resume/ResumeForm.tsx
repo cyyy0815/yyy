@@ -764,7 +764,7 @@ function SkillChip({
         value={level}
         onChange={(event) => onLevelChange(event.target.value as SkillLevel)}
         aria-label={`${name} 熟练度`}
-        className="rounded border-0 bg-transparent py-0 text-[11px] text-zinc-500 outline-none"
+        className="min-h-8 rounded border-0 bg-transparent py-0 text-[11px] text-zinc-500 outline-none sm:min-h-0"
       >
         <option value="">熟练度</option>
         {SKILL_LEVELS.filter(Boolean).map((item) => (
@@ -778,7 +778,7 @@ function SkillChip({
           value={group}
           onChange={(event) => onGroupChange(event.target.value)}
           aria-label={`${name} 分组`}
-          className="max-w-[88px] rounded border-0 bg-transparent py-0 text-[11px] text-zinc-500 outline-none"
+          className="min-h-8 max-w-[88px] rounded border-0 bg-transparent py-0 text-[11px] text-zinc-500 outline-none sm:min-h-0"
         >
           <option value="">未分组</option>
           {groupOptions.map((option) => (
@@ -791,7 +791,7 @@ function SkillChip({
       <button
         type="button"
         onClick={onRemove}
-        className="-m-1 flex h-6 w-6 items-center justify-center rounded-full text-zinc-500 transition hover:bg-red-50 hover:text-red-600"
+        className="-m-1 flex h-8 w-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-red-50 hover:text-red-600 sm:h-6 sm:w-6"
         aria-label={`删除技能 ${name}`}
       >
         ×
@@ -1052,14 +1052,14 @@ function SkillsSection({ resume, onChange }: EditorProps) {
                     <button
                       type="button"
                       onClick={() => renameGroup(group.title)}
-                      className="rounded px-1.5 py-1 text-[11px] text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700"
+                      className="inline-flex min-h-8 items-center rounded px-2 text-[11px] text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700 sm:min-h-0 sm:px-1.5 sm:py-1"
                     >
                       重命名
                     </button>
                     <button
                       type="button"
                       onClick={() => deleteGroup(group.title)}
-                      className="rounded px-1.5 py-1 text-[11px] text-zinc-500 transition hover:bg-red-50 hover:text-red-600"
+                      className="inline-flex min-h-8 items-center rounded px-2 text-[11px] text-zinc-500 transition hover:bg-red-50 hover:text-red-600 sm:min-h-0 sm:px-1.5 sm:py-1"
                     >
                       删除分组
                     </button>
@@ -1100,6 +1100,7 @@ function SkillsSection({ resume, onChange }: EditorProps) {
             }
           }}
           placeholder="输入技能后按回车，如 React"
+          aria-label="添加技能"
           className="min-w-[140px] flex-1"
         />
         <select

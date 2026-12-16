@@ -107,7 +107,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
           <p className="text-[11px] tracking-[0.18em] text-zinc-500">
             AI WORKFLOW
           </p>
-          <h1 className="mt-1 text-[26px] font-semibold tracking-tight text-zinc-900">
+          <h1 className="mt-1 font-serif text-[30px] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[34px]">
             AI 工作台
           </h1>
           <p className="mt-2 max-w-2xl text-[13px] leading-6 text-zinc-500">
@@ -139,30 +139,78 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
       </header>
 
       {queue.length === 0 ? (
-        <section className="rounded-3xl border border-dashed border-zinc-300 bg-white/60 px-6 py-10 text-center">
-          <p className="text-[14px] font-medium text-zinc-900">
-            还没有待投岗位
-          </p>
-          <p className="mx-auto mt-1.5 max-w-md text-[12.5px] leading-6 text-zinc-500">
-            先去「职位推荐」粘贴一段 JD 加入待投清单；也可以直接载入演示场景，
-            用「小林 + 6 个目标岗位」体验从高匹配到跨方向的完整工作流。
-          </p>
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            {onLoadDemo ? (
-              <Button
-                variant="primary"
-                size="sm"
-                data-qa="agent-load-demo"
-                onClick={onLoadDemo}
-              >
-                载入演示场景（6 个岗位）
-              </Button>
-            ) : null}
-            {onGoJobs ? (
-              <Button variant="outline" size="sm" onClick={onGoJobs}>
-                去职位推荐添加岗位
-              </Button>
-            ) : null}
+        <section className="relative overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_100%_0%,rgba(29,78,216,0.08),transparent_65%)]"
+          />
+          <div className="relative grid items-center gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-10">
+            <div>
+              <p className="text-[11px] font-medium tracking-[0.18em] text-zinc-500">
+                从这里开始
+              </p>
+              <h2 className="mt-2 font-serif text-[26px] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[30px]">
+                还没有待投岗位
+              </h2>
+              <p className="mt-3 max-w-md text-[13px] leading-6 text-zinc-500">
+                先去「职位推荐」粘贴一段 JD 加入待投清单；也可以直接载入演示场景，
+                用「小林 + 6 个目标岗位」体验从高匹配到跨方向的完整工作流。
+              </p>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {onLoadDemo ? (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    data-qa="agent-load-demo"
+                    onClick={onLoadDemo}
+                  >
+                    载入演示场景（6 个岗位）
+                  </Button>
+                ) : null}
+                {onGoJobs ? (
+                  <Button variant="outline" size="sm" onClick={onGoJobs}>
+                    去职位推荐添加岗位
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+
+            <ol className="grid gap-2.5">
+              {[
+                {
+                  step: "01",
+                  title: "加入目标岗位",
+                  text: "粘贴或采集 JD，按简历匹配度排序，挑出最值得投的那一个。",
+                },
+                {
+                  step: "02",
+                  title: "预演并启动工作流",
+                  text: "本地匹配直接跑完；AI 改写与求职信逐条生成，不覆盖你的原文。",
+                },
+                {
+                  step: "03",
+                  title: "事实核对后采用",
+                  text: "生成内容标出无依据的数字与技能，由你确认后再写入简历。",
+                },
+              ].map((item) => (
+                <li
+                  key={item.step}
+                  className="flex items-start gap-3.5 rounded-2xl border border-zinc-200/80 bg-white/85 px-4 py-3.5"
+                >
+                  <span className="font-serif text-[19px] leading-none tabular-nums text-blue-700">
+                    {item.step}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[13px] font-semibold text-zinc-900">
+                      {item.title}
+                    </span>
+                    <span className="mt-1 block text-[12px] leading-5 text-zinc-500">
+                      {item.text}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
       ) : (
@@ -242,7 +290,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
                             style={{ width: `${coverage}%` }}
                           />
                         </span>
-                        <span className="w-8 text-right text-[10.5px] tabular-nums text-zinc-400">
+                        <span className="w-8 text-right text-[10.5px] tabular-nums text-zinc-500">
                           {coverage}%
                         </span>
                       </span>

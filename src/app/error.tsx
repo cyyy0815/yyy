@@ -20,7 +20,7 @@ export default function Error({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-[20px] text-amber-600">
           !
         </div>
-        <h1 className="mt-4 text-[19px] font-semibold tracking-tight text-zinc-900">
+        <h1 className="mt-4 font-serif text-[26px] font-semibold leading-tight tracking-tight text-zinc-900">
           页面出了点问题
         </h1>
         <p className="mx-auto mt-2 max-w-sm text-[13px] leading-6 text-zinc-500">

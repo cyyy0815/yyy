@@ -14,8 +14,9 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-2.5 text-[12px] gap-1.5 rounded-lg",
-  md: "h-9 px-3.5 text-[13px] gap-2 rounded-lg",
+  // 手机上给手指留出足够的点击高度（≥40px），桌面端保持紧凑的工具栏密度。
+  sm: "h-10 min-w-10 px-2.5 text-[12px] gap-1.5 rounded-lg sm:h-8 sm:min-w-0",
+  md: "h-11 min-w-11 px-3.5 text-[13px] gap-2 rounded-lg sm:h-9 sm:min-w-0",
 };
 
 export function Button({

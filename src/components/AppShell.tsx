@@ -854,6 +854,7 @@ function ResumeWorkspace({
           <button
             type="button"
             onClick={() => setTab("edit")}
+            aria-label="简历工坊 · 回到编辑"
             className="flex shrink-0 items-center gap-2.5 text-left"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 font-serif text-[15px] text-white">
@@ -877,7 +878,7 @@ function ResumeWorkspace({
               type="button"
               onClick={() => setTab("edit")}
               aria-current={tab === "edit" ? "page" : undefined}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] font-medium transition sm:px-4 sm:text-[12.5px] ${
+              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition sm:min-h-0 sm:px-4 sm:py-1.5 sm:text-[12.5px] ${
                 tab === "edit"
                   ? "bg-zinc-900 text-white"
                   : "text-zinc-500 hover:text-zinc-900"
@@ -890,7 +891,7 @@ function ResumeWorkspace({
               type="button"
               onClick={() => setTab("jobs")}
               aria-current={tab === "jobs" ? "page" : undefined}
-              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] font-medium transition sm:px-4 sm:text-[12.5px] ${
+              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition sm:min-h-0 sm:px-4 sm:py-1.5 sm:text-[12.5px] ${
                 tab === "jobs"
                   ? "bg-zinc-900 text-white"
                   : "text-zinc-500 hover:text-zinc-900"
@@ -904,7 +905,7 @@ function ResumeWorkspace({
               onClick={() => setTab("agent")}
               aria-current={tab === "agent" ? "page" : undefined}
               data-qa="tab-agent"
-              className={`whitespace-nowrap rounded-full px-2.5 py-1.5 text-[12px] font-medium transition sm:px-4 sm:text-[12.5px] ${
+              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition sm:min-h-0 sm:px-4 sm:py-1.5 sm:text-[12.5px] ${
                 tab === "agent"
                   ? "bg-zinc-900 text-white"
                   : "text-zinc-500 hover:text-zinc-900"
@@ -1173,8 +1174,11 @@ function ResumeWorkspace({
                   mobilePane === "preview" ? "block" : "hidden"
                 } lg:block`}
               >
-                <div className="print-hide mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="print-hide mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-white p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <span className="hidden text-[11px] text-zinc-500 sm:inline">
+                      模板
+                    </span>
                     <div
                       role="group"
                       aria-label="简历模板"

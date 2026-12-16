@@ -69,7 +69,7 @@ function JobBoardCard({
           href={primaryUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-3 py-1.5 text-[12px] font-medium text-white transition hover:bg-zinc-700"
+          className="inline-flex h-9 items-center gap-1 rounded-lg bg-zinc-900 px-3 text-[12px] font-medium text-white transition hover:bg-zinc-700 sm:h-auto sm:py-1.5"
         >
           去搜索
           <span aria-hidden="true">↗</span>
@@ -96,7 +96,7 @@ function JobBoardCard({
               href={buildJobBoardUrl(board.id, alternate, city)}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900"
+              className="inline-flex min-h-8 items-center rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-zinc-300 hover:bg-zinc-50 hover:text-zinc-900 sm:min-h-0"
             >
               {alternate} ↗
             </a>
@@ -157,10 +157,13 @@ export function JobsPanel({
     return (
       <div className="mx-auto max-w-2xl space-y-4">
         <div className="rounded-3xl border border-zinc-200/80 bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-100 text-[20px]">
-            ⌕
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-zinc-900 text-white">
+            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden="true">
+              <circle cx="10.5" cy="10.5" r="5.8" stroke="currentColor" strokeWidth="1.6" />
+              <path d="m15 15 4.2 4.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
           </div>
-          <h2 className="mt-4 text-[18px] font-semibold tracking-tight text-zinc-900">
+          <h2 className="mt-5 font-serif text-[24px] font-semibold leading-tight tracking-tight text-zinc-900">
             先填写简历，才能推荐文章
           </h2>
           <p className="mx-auto mt-2 max-w-sm text-[13px] leading-6 text-zinc-500">
@@ -209,7 +212,7 @@ export function JobsPanel({
         <p className="text-[11px] font-medium tracking-[0.18em] text-zinc-500">
           JOB MATCH &amp; SEARCH
         </p>
-        <h1 className="mt-2 text-[26px] font-semibold tracking-tight text-zinc-900">
+        <h1 className="mt-2 font-serif text-[26px] font-semibold leading-snug tracking-tight text-zinc-900 sm:text-[34px] sm:leading-tight">
           根据简历，找到该搜的岗位
         </h1>
         <p className="mt-2 max-w-2xl text-[13px] leading-6 text-zinc-500">
@@ -220,7 +223,10 @@ export function JobsPanel({
 
       <JobCaptureCard onCapturedJobs={onCapturedJobs} />
 
-      <nav className="flex flex-wrap gap-2 text-[12px] text-zinc-500" aria-label="页内导航">
+      <nav className="flex flex-wrap items-center gap-2" aria-label="页内导航">
+        <span className="mr-1 hidden text-[11px] tracking-[0.16em] text-zinc-500 sm:inline">
+          本页
+        </span>
         {[
           { label: "匹配结果", target: '[data-qa="match-section"]' },
           { label: "待投清单", target: '[data-qa="job-queue"]' },
@@ -229,7 +235,7 @@ export function JobsPanel({
           <button
             key={item.label}
             type="button"
-            className="rounded-full border border-zinc-200 bg-white px-3 py-1 hover:text-zinc-900"
+            className="inline-flex h-9 items-center rounded-full border border-zinc-200 bg-white px-3.5 text-[12px] text-zinc-600 transition hover:border-zinc-300 hover:text-zinc-900"
             onClick={() =>
               document
                 .querySelector(item.target)
@@ -295,31 +301,10 @@ export function JobsPanel({
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <nav className="flex flex-wrap gap-2 text-[12px] text-zinc-500" aria-label="页内导航">
-        {[
-          { label: "匹配结果", target: '[data-qa="match-section"]' },
-          { label: "待投清单", target: '[data-qa="job-queue"]' },
-          { label: "投递看板", target: '[data-qa="application-board"]' },
-        ].map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className="rounded-full border border-zinc-200 bg-white px-3 py-1 hover:text-zinc-900"
-            onClick={() =>
-              document
-                .querySelector(item.target)
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-
-      <section
-        data-qa="match-section"
-        className="scroll-mt-24 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
-      >
+        <section
+          data-qa="skill-match"
+          className="scroll-mt-24 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+        >
           <h3 className="text-[14px] font-semibold tracking-tight text-zinc-900">
             技能匹配
           </h3>
@@ -346,7 +331,7 @@ export function JobsPanel({
                 <p className="mb-2 text-[11px] text-zinc-500">
                   缺失核心技能（{analysis.missingSkills.length}）
                   {analysis.missingSkills.length > 0 ? (
-                    <span className="ml-1 text-zinc-300">
+                    <span className="ml-1 text-zinc-500">
                       · 若你掌握，点击补进简历
                     </span>
                   ) : null}
@@ -401,31 +386,10 @@ export function JobsPanel({
           )}
         </section>
 
-        <nav className="flex flex-wrap gap-2 text-[12px] text-zinc-500" aria-label="页内导航">
-        {[
-          { label: "匹配结果", target: '[data-qa="match-section"]' },
-          { label: "待投清单", target: '[data-qa="job-queue"]' },
-          { label: "投递看板", target: '[data-qa="application-board"]' },
-        ].map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className="rounded-full border border-zinc-200 bg-white px-3 py-1 hover:text-zinc-900"
-            onClick={() =>
-              document
-                .querySelector(item.target)
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-
-      <section
-        data-qa="match-section"
-        className="scroll-mt-24 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
-      >
+        <section
+          data-qa="resume-tips"
+          className="scroll-mt-24 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+        >
           <h3 className="text-[14px] font-semibold tracking-tight text-zinc-900">
             简历优化建议
           </h3>
@@ -462,29 +426,8 @@ export function JobsPanel({
 
       <ApplicationBoard resumeTitle={resumeTitle} />
 
-      <nav className="flex flex-wrap gap-2 text-[12px] text-zinc-500" aria-label="页内导航">
-        {[
-          { label: "匹配结果", target: '[data-qa="match-section"]' },
-          { label: "待投清单", target: '[data-qa="job-queue"]' },
-          { label: "投递看板", target: '[data-qa="application-board"]' },
-        ].map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className="rounded-full border border-zinc-200 bg-white px-3 py-1 hover:text-zinc-900"
-            onClick={() =>
-              document
-                .querySelector(item.target)
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
-          >
-            {item.label}
-          </button>
-        ))}
-      </nav>
-
       <section
-        data-qa="match-section"
+        data-qa="search-strategy"
         className="scroll-mt-24 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">

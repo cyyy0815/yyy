@@ -62,15 +62,18 @@ export function JobCaptureCard({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[14px] font-semibold tracking-tight text-zinc-900">
+          <p className="text-[10.5px] font-medium tracking-[0.16em] text-zinc-500">
+            CAPTURE
+          </p>
+          <h2 className="mt-1 text-[15px] font-semibold tracking-tight text-zinc-900">
             采集当前页职位
           </h2>
-          <p className="mt-1 max-w-2xl text-[11.5px] leading-5 text-zinc-500">
-            不用装插件：把下面这个按钮拖到浏览器书签栏。在招聘网站的搜索结果页点一下书签，
-            当前页岗位会复制到剪贴板；回到这里点「粘贴采集结果」预览，不会新开网页。
+          <p className="mt-1 max-w-2xl text-[12px] leading-5 text-zinc-500">
+            把「采集本页职位」拖进书签栏：在招聘搜索结果页点一下，岗位就复制到剪贴板；
+            回到这里点「粘贴采集结果」预览。不用装插件，也不会新开网页。
           </p>
         </div>
-        <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-[10.5px] text-zinc-500">
+        <span className="rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-[10.5px] text-zinc-500">
           仅读当前页 · 不自动翻页
         </span>
       </div>
@@ -91,7 +94,7 @@ export function JobCaptureCard({
               buildBookmarklet(window.location.origin),
             );
           }}
-          className="inline-flex cursor-grab items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-[12.5px] font-medium text-white transition hover:bg-zinc-700 active:cursor-grabbing"
+          className="inline-flex min-h-9 cursor-grab items-center gap-1.5 rounded-xl bg-zinc-900 px-3.5 py-2 text-[12.5px] font-medium text-white transition hover:bg-zinc-700 active:cursor-grabbing"
         >
           <span aria-hidden="true">↗</span>
           采集本页职位
@@ -100,7 +103,7 @@ export function JobCaptureCard({
           type="button"
           data-qa="bookmarklet-copy"
           onClick={() => void copyCode()}
-          className="rounded-lg border border-zinc-200 px-2.5 py-1.5 text-[11.5px] text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900"
+          className="inline-flex min-h-9 items-center rounded-lg border border-zinc-200 px-2.5 py-1.5 text-[11.5px] text-zinc-600 transition hover:bg-zinc-50 hover:text-zinc-900"
         >
           复制书签代码
         </button>
@@ -108,20 +111,27 @@ export function JobCaptureCard({
           type="button"
           data-qa="paste-capture"
           onClick={() => void pasteCapture()}
-          className="rounded-lg border border-zinc-900 bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-zinc-900 transition hover:bg-zinc-50"
+          className="inline-flex min-h-9 items-center rounded-lg border border-zinc-900 bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-zinc-900 transition hover:bg-zinc-50"
         >
           粘贴采集结果
         </button>
-        <span className="text-[11px] text-zinc-400">
-          拖到书签栏，或点按钮复制后手动新建书签
-        </span>
+        <span className="text-[11px] text-zinc-500">拖到书签栏，或复制后手动新建书签</span>
       </div>
 
-      <ol className="mt-4 grid gap-1.5 text-[11.5px] leading-5 text-zinc-500 sm:grid-cols-3">
-        <li>1. 拖到书签栏 / 新建书签</li>
-        <li>2. 搜索结果页点书签（自动复制）</li>
-        <li>3. 回到这里点「粘贴采集结果」</li>
-      </ol>
+      <details className="mt-3 font-normal">
+        <summary className="cursor-pointer select-none text-[11.5px] font-medium text-zinc-600 hover:text-zinc-900">
+          使用步骤与数据说明
+        </summary>
+        <ol className="mt-2 grid gap-1.5 text-[11.5px] leading-5 text-zinc-500 sm:grid-cols-3">
+          <li>1. 拖到书签栏 / 新建书签</li>
+          <li>2. 搜索结果页点书签（自动复制）</li>
+          <li>3. 回到这里点「粘贴采集结果」</li>
+        </ol>
+        <p className="mt-2 text-[11px] leading-5 text-zinc-500">
+          书签只读取当前页已显示的内容，复制到剪贴板后由你手动粘贴导入；不自动翻页、
+          不后台定时抓取、不绕过验证码。职位与投递请以原站为准。
+        </p>
+      </details>
 
       {notice ? (
         <p role="status" className="mt-3 rounded-xl bg-zinc-50 px-3 py-2 text-[11.5px] text-zinc-600">
@@ -144,22 +154,19 @@ export function JobCaptureCard({
           value={manualText}
           onChange={(event) => setManualText(event.target.value)}
           placeholder='{"jobs":[...]}'
+          aria-label="粘贴采集结果 JSON"
           className="mt-2 h-20 w-full resize-y rounded-lg border border-zinc-200 bg-white px-2.5 py-2 text-[11px] leading-5 text-zinc-700 outline-none focus:border-zinc-400"
         />
         <button
           type="button"
           data-qa="capture-text-import"
           onClick={importManual}
-          className="mt-2 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-white transition hover:bg-zinc-700"
+          className="mt-2 inline-flex min-h-9 items-center rounded-lg bg-zinc-900 px-2.5 py-1.5 text-[11px] font-medium text-white transition hover:bg-zinc-700"
         >
           从文本导入
         </button>
       </details>
 
-      <p className="mt-3 text-[10.5px] leading-5 text-zinc-400">
-        书签只读取当前页已显示的内容，复制到剪贴板后由你手动粘贴导入；不自动翻页、
-        不后台定时抓取、不绕过验证码。职位与投递请以原站为准。
-      </p>
     </section>
   );
 }

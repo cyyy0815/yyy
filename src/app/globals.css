@@ -21,6 +21,12 @@ html {
 
 body {
   background: var(--color-paper);
+  background-image: radial-gradient(
+    75% 42% at 88% -8%,
+    rgba(29, 78, 216, 0.07),
+    transparent 70%
+  );
+  background-repeat: no-repeat;
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

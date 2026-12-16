@@ -73,6 +73,7 @@ export function JdMatcher({
 
       <TextArea
         value={jd}
+        aria-label="岗位描述 JD"
         onChange={(event) => {
           editedRef.current = true;
           setJd(event.target.value);
@@ -150,7 +151,7 @@ export function JdMatcher({
                   <p className="mb-2 text-[11px] text-zinc-500">
                     简历未体现
                     {result.missing.length > 0 ? (
-                      <span className="ml-1 text-zinc-300">
+                      <span className="ml-1 text-zinc-500">
                         · 若你掌握，点击加入简历
                       </span>
                     ) : null}
