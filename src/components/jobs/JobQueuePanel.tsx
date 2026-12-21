@@ -1,16 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { TextArea, TextInput } from "@/components/ui/Field";
 import { useApplications } from "@/hooks/useApplications";
+import { useAutoApplyBridge } from "@/hooks/useAutoApplyBridge";
 import { downloadAtsResume } from "@/lib/ats";
 import {
   createEmptyApplication,
+  safeApplicationUrl,
   type JobApplication,
 } from "@/lib/applications";
+import {
+  buildGreeting,
+  canAutoApply,
+  type AutoApplyTask,
+} from "@/lib/autoApply";
 import { analyzeJd } from "@/lib/jdMatch";
 import { formatJobLeads, parseJobLeads } from "@/lib/jobLeads";
 import {
@@ -77,6 +84,16 @@ export function JobQueuePanel({
   const [agentId, setAgentId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { confirm, confirmDialog } = useConfirm();
+  const { extension, extensionVersion, runTask } = useAutoApplyBridge();
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [batchRunning, setBatchRunning] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
+  const [batchLogs, setBatchLogs] = useState<Record<string, string>>({});
+  const batchStopRef = useRef(false);
+  const batchAbortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (!notice) return;
@@ -124,6 +141,141 @@ export function JobQueuePanel({
         ),
     [applications, resume],
   );
+
+  const eligibleIds = useMemo(
+    () =>
+      new Set(
+        queue
+          .filter(({ application }) => canAutoApply(application).ok)
+          .map(({ application }) => application.id),
+      ),
+    [queue],
+  );
+  const selected = queue.filter(
+    ({ application }) =>
+      selectedIds.has(application.id) && eligibleIds.has(application.id),
+  );
+  const allEligibleSelected =
+    eligibleIds.size > 0 && selected.length === eligibleIds.size;
+
+  const toggleSelect = (id: string, checked: boolean) => {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const toggleAll = () => {
+    setSelectedIds(allEligibleSelected ? new Set() : new Set(eligibleIds));
+  };
+
+  const startBatchApply = async () => {
+    if (batchRunning || selected.length === 0 || extension !== "ready") return;
+    const targets = selected.map(({ application }) => application);
+    const previewList = targets
+      .slice(0, 5)
+      .map((item) => `· ${leadLabel(item)}`)
+      .join("\n");
+    const confirmed = await confirm({
+      title: "批量自动投递（只填表）",
+      message: `将依次打开 ${targets.length} 个岗位链接，用浏览器扩展填写简历档案与求职信 / 默认打招呼语。\n\n默认只填表、不自动提交，请在打开的岗位页确认后再手动提交；遇到登录、验证码或未知必填项会暂停该岗位并继续下一条。\n\n${previewList}${
+        targets.length > 5 ? `\n· 等共 ${targets.length} 条` : ""
+      }`,
+      confirmLabel: `开始（${targets.length} 条）`,
+    });
+    if (!confirmed) return;
+
+    setBatchRunning(true);
+    setBatchLogs({});
+    batchStopRef.current = false;
+    let filledCount = 0;
+    let submittedCount = 0;
+    let failedCount = 0;
+    let stopped = false;
+
+    for (let index = 0; index < targets.length; index += 1) {
+      if (batchStopRef.current) {
+        stopped = true;
+        break;
+      }
+      const application = targets[index];
+      const url = safeApplicationUrl(application.applyUrl);
+      if (!url) continue;
+      setBatchProgress({ done: index, total: targets.length });
+      const task: AutoApplyTask = {
+        taskId: `batch-${application.id}-${Date.now()}-${index}`,
+        url,
+        company: application.company,
+        role: application.role,
+        greeting: buildGreeting(application, resume),
+        autoSubmit: false,
+        resumeFile: null,
+      };
+      const controller = new AbortController();
+      batchAbortRef.current = controller;
+      const result = await runTask(task, { signal: controller.signal });
+      batchAbortRef.current = null;
+      if (result.message.startsWith("已取消等待")) {
+        stopped = true;
+        break;
+      }
+
+      const detail = [
+        result.message,
+        result.filled.length > 0 ? `已填：${result.filled.join("、")}` : "",
+        result.trace.length > 0 ? `执行轨迹：${result.trace.join(" → ")}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+      const submitted = result.status === "submitted";
+      const filled =
+        result.status === "needs_user" &&
+        result.message.includes("未勾选自动提交");
+      if (submitted) submittedCount += 1;
+      else if (filled) filledCount += 1;
+      else failedCount += 1;
+
+      setBatchLogs((current) => ({
+        ...current,
+        [application.id]:
+          result.message ||
+          (filled ? "已填表，等待在岗位页确认提交" : "需要处理"),
+      }));
+      update((current) =>
+        current.map((item) =>
+          item.id === application.id
+            ? {
+                ...item,
+                autoApplyLog: `[批量自动投递] ${detail}`.slice(0, 4000),
+                ...(submitted
+                  ? {
+                      status: "applied" as const,
+                      appliedAt: item.appliedAt || today(),
+                    }
+                  : {}),
+                updatedAt: Date.now(),
+              }
+            : item,
+        ),
+      );
+    }
+
+    setBatchRunning(false);
+    setBatchProgress(null);
+    setSelectedIds(new Set());
+    setNotice(
+      stopped
+        ? `已停止批量投递：${filledCount} 条已填表，${submittedCount} 条已提交，${failedCount} 条需处理`
+        : `批量投递完成：${filledCount} 条已填表待你确认提交，${submittedCount} 条已提交，${failedCount} 条需处理`,
+    );
+  };
+
+  const stopBatch = () => {
+    batchStopRef.current = true;
+    batchAbortRef.current?.abort();
+  };
 
   const preparing = prepId
     ? queue.find((item) => item.application.id === prepId) ?? null
@@ -252,17 +404,92 @@ export function JobQueuePanel({
         </p>
       ) : null}
 
+      {queue.length > 0 ? (
+        <div
+          className="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-[11.5px] text-zinc-600"
+          data-qa="job-batch-bar"
+        >
+          <label className="flex items-center gap-1.5">
+            <input
+              type="checkbox"
+              checked={allEligibleSelected}
+              onChange={toggleAll}
+              disabled={batchRunning || eligibleIds.size === 0}
+              data-qa="job-select-all"
+              aria-label="全选可自动投递的岗位"
+              className="h-3.5 w-3.5 accent-green-700"
+            />
+            全选可投递
+          </label>
+          <span>
+            已选 {selected.length} / {eligibleIds.size}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            data-qa="job-batch-auto-apply"
+            disabled={
+              batchRunning || selected.length === 0 || extension !== "ready"
+            }
+            title="依次用浏览器扩展打开岗位页并填写表单，默认只填表、不自动提交"
+            onClick={() => void startBatchApply()}
+          >
+            {batchRunning && batchProgress
+              ? `投递中 ${batchProgress.done}/${batchProgress.total}…`
+              : "批量自动投递（只填表）"}
+          </Button>
+          {batchRunning ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              data-qa="job-batch-stop"
+              onClick={stopBatch}
+            >
+              停止
+            </Button>
+          ) : null}
+          <span
+            className={`ml-auto ${
+              extension === "ready" ? "text-green-700" : "text-amber-700"
+            }`}
+            data-qa="job-batch-extension"
+          >
+            {extension === "ready"
+              ? `自动投递扩展已连接${
+                  extensionVersion ? ` v${extensionVersion}` : ""
+                }`
+              : extension === "checking"
+                ? "正在检测自动投递扩展…"
+                : "未检测到自动投递扩展：加载 extension/ 并刷新本页"}
+          </span>
+        </div>
+      ) : null}
+
       {queue.length === 0 ? (
         <p className="mt-4 rounded-xl border border-dashed border-zinc-200 px-4 py-6 text-center text-[12px] text-zinc-500">
           还没有待投岗位。点右上角「批量导入 JD」，一次粘贴多条岗位描述即可开始排队。
         </p>
       ) : (
         <ul className="mt-4 space-y-2" data-qa="job-queue-list">
-          {queue.map(({ application, analysis }) => (
+          {queue.map(({ application, analysis }) => {
+            const eligible = canAutoApply(application);
+            return (
             <li
               key={application.id}
               className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-zinc-50/40 px-3 py-2.5"
             >
+              <input
+                type="checkbox"
+                checked={selectedIds.has(application.id)}
+                disabled={batchRunning || !eligible.ok}
+                onChange={(event) =>
+                  toggleSelect(application.id, event.target.checked)
+                }
+                data-qa="job-select"
+                aria-label={`选择 ${leadLabel(application)}`}
+                title={eligible.ok ? "加入批量自动投递" : eligible.reason}
+                className="h-3.5 w-3.5 shrink-0 accent-green-700 disabled:opacity-40"
+              />
               <span
                 className={`flex h-9 w-12 shrink-0 items-center justify-center rounded-lg border text-[13px] font-semibold tabular-nums ${scoreTone(analysis?.score ?? 0)}`}
               >
@@ -299,13 +526,23 @@ export function JobQueuePanel({
                 <Button
                   variant="danger"
                   size="sm"
+                  disabled={batchRunning}
                   onClick={() => handleRemove(application)}
                 >
                   移除
                 </Button>
               </div>
+              {batchLogs[application.id] ? (
+                <p
+                  className="w-full text-[11px] leading-5 text-zinc-500"
+                  data-qa="job-batch-result"
+                >
+                  {batchLogs[application.id]}
+                </p>
+              ) : null}
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
 

@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useApplications } from "@/hooks/useApplications";
+import { useAutoApplyBridge } from "@/hooks/useAutoApplyBridge";
 import type {
   AgentStep,
   AgentStepStatus,
@@ -9,16 +10,10 @@ import type {
   AgentTraceEntry,
 } from "@/lib/agent/types";
 import {
-  AUTO_APPLY_EXTENSION_SOURCE,
-  AUTO_APPLY_PAGE_SOURCE,
-  AUTO_APPLY_TIMEOUT_MS,
-  buildAutoApplyRunMessage,
   buildGreeting,
   canAutoApply,
   fileToAutoApplyAttachment,
-  parseAutoApplyResult,
   type AutoApplyResumeFile,
-  type AutoApplyResult,
   type AutoApplyTask,
 } from "@/lib/autoApply";
 import { safeApplicationUrl } from "@/lib/applications";
@@ -68,21 +63,15 @@ export function useAutoApply({
   onTrace,
 }: Params) {
   const { applications, update: updateApplications } = useApplications();
-  const [extension, setExtension] = useState<"checking" | "ready" | "missing">(
-    "checking",
-  );
-  const [extensionVersion, setExtensionVersion] = useState("");
+  const { extension, extensionVersion, runTask } = useAutoApplyBridge();
   const [attachment, setAttachment] = useState<AutoApplyResumeFile | null>(null);
   const [attachmentError, setAttachmentError] = useState("");
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const [autoApplyRunning, setAutoApplyRunning] = useState(false);
   const [applyConfirm, setApplyConfirm] = useState(false);
   const [applyAutoSubmit, setApplyAutoSubmit] = useState(false);
-  const pendingApplyRef = useRef(
-    new Map<string, (result: AutoApplyResult) => void>(),
-  );
-  /** 正在等待扩展结果时的取消函数；用户可停止等待，但不会强行中止岗位页里已开始的点击。 */
-  const applyCancelRef = useRef<(() => void) | null>(null);
+  /** 正在等待扩展结果时的控制器；用户可停止等待，但不会强行中止岗位页里已开始的点击。 */
+  const applyAbortRef = useRef<AbortController | null>(null);
 
   const autoApplyApplication = useMemo(
     () =>
@@ -94,42 +83,6 @@ export function useAutoApply({
   const autoApplyUrl = autoApplyApplication
     ? safeApplicationUrl(autoApplyApplication.applyUrl)
     : "";
-
-  // 检测扩展并接收它在岗位页执行后的结果
-  useEffect(() => {
-    const onMessage = (event: MessageEvent) => {
-      if (event.source !== window) return;
-      const data = event.data as
-        | { source?: unknown; type?: unknown; payload?: unknown; version?: unknown }
-        | null;
-      if (!data || data.source !== AUTO_APPLY_EXTENSION_SOURCE) return;
-      if (data.type === "hello") {
-        setExtension("ready");
-        setExtensionVersion(typeof data.version === "string" ? data.version : "");
-        return;
-      }
-      if (data.type !== "auto-apply-result") return;
-      const result = parseAutoApplyResult(data.payload);
-      if (!result) return;
-      const resolve = pendingApplyRef.current.get(result.taskId);
-      if (resolve) {
-        pendingApplyRef.current.delete(result.taskId);
-        resolve(result);
-      }
-    };
-    window.addEventListener("message", onMessage);
-    window.postMessage(
-      { source: AUTO_APPLY_PAGE_SOURCE, type: "ping" },
-      window.location.origin,
-    );
-    const timer = window.setTimeout(() => {
-      setExtension((current) => (current === "checking" ? "missing" : current));
-    }, 1200);
-    return () => {
-      window.removeEventListener("message", onMessage);
-      window.clearTimeout(timer);
-    };
-  }, []);
 
   const onPickAttachment = useCallback(async (file: File | null) => {
     setAttachmentError("");
@@ -265,41 +218,11 @@ export function useAutoApply({
         resumeFile: attachment ? { ...attachment } : null,
       };
 
-      const result = await new Promise<AutoApplyResult>((resolve) => {
-        let settled = false;
-        let timer = 0;
-        const finish = (value: AutoApplyResult) => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(timer);
-          pendingApplyRef.current.delete(taskId);
-          applyCancelRef.current = null;
-          resolve(value);
-        };
-        timer = window.setTimeout(() => {
-          finish({
-            taskId,
-            status: "failed",
-            message: "等待扩展响应超时，请检查打开的岗位标签页",
-            filled: [],
-            trace: [],
-            url: "",
-          });
-        }, AUTO_APPLY_TIMEOUT_MS);
-        pendingApplyRef.current.set(taskId, finish);
-        applyCancelRef.current = () =>
-          finish({
-            taskId,
-            status: "failed",
-            message: "已取消等待扩展响应；扩展可能仍在岗位页执行，请到页面确认投递状态",
-            filled: [],
-            trace: [],
-            url: "",
-          });
-        window.postMessage(buildAutoApplyRunMessage(task), window.location.origin);
-      });
-      setAutoApplyRunning(false);
-      applyCancelRef.current = null;
+      const controller = new AbortController();
+      applyAbortRef.current = controller;
+      const result = await runTask(task, { signal: controller.signal });
+      applyAbortRef.current = null;
+      setAutoApplyRunning(false);      setAutoApplyRunning(false);
 
       const durationMs = Math.round(performance.now() - startedAt);
       const detail = [
@@ -383,12 +306,13 @@ export function useAutoApply({
       onStepStatus,
       onTrace,
       resume,
+      runTask,
       updateApplications,
     ],
   );
 
   const cancelWait = useCallback(() => {
-    applyCancelRef.current?.();
+    applyAbortRef.current?.abort();
   }, []);
 
   return {
