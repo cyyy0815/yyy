@@ -37,9 +37,23 @@ describe("离线评测", () => {
     expect(result.factCheck.falsePositives).toBe(0);
   });
 
+  it("技能同义词全部归一并被简历覆盖", () => {
+    expect(result.synonyms.extracted).toBe(result.synonyms.total);
+    expect(result.synonyms.matched).toBe(result.synonyms.total);
+  });
+
+  it("英文注入事实全部检出，英文干净文本不误报", () => {
+    expect(result.englishFactCheck.detected).toBe(
+      result.englishFactCheck.injected,
+    );
+    expect(result.englishFactCheck.falsePositives).toBe(0);
+  });
+
   it("可生成评测报告", () => {
     const report = renderReport(result);
     expect(report).toContain("# 简历工坊 · 离线评测报告");
+    expect(report).toContain("## 6. 技能同义词归一");
+    expect(report).toContain("## 7. 英文事实核对");
     expect(report).toContain("局限");
 
     if (process.env.EVAL_WRITE === "1") {

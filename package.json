@@ -11,6 +11,7 @@
     "start": "node scripts/start.mjs",
     "tunnel": "node scripts/tunnel.mjs",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:extension": "node scripts/test-extension-autoapply.mjs",

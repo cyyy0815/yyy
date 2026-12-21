@@ -1444,3 +1444,24 @@ docs/eval-report.md             ✅ 生成物（随仓库提交，便于评审�
 ### 待人工完成
 
 - 录制并上传 5–8 分钟演示视频（脚本已给），把链接填入 `docs/提交说明.md`
+---
+
+## 阶段 61（2026-12-21）：安全升级、自动投递与工程优化
+
+### 实现
+
+- **安全升级**：Next.js 16.4.3 → 16.5.3（`next` / `eslint-config-next`），`next.config.ts` 增加 `experimental.agentUpgrade: "security"`；补充 `engines.node >= 20` 与 `npm run typecheck`
+- **AI 路由**：抽取 `src/lib/ai/streamRoute.ts` 统一流式接口的 Key 检查、同源校验、限额读体、限流、SSE 转发与日志；识别 `finish_reason=length` 截断并返回「生成内容过长被截断」；目标岗位与工作年限同样经过联系方式过滤
+- **自动投递**：步骤内确认面板，默认只填表不自动提交；已有「已投 / 面试中 / Offer / 未通过」记录禁止重复投递；支持取消等待；执行结果与轨迹写入 `JobApplication.autoApplyLog`；支持用当前简历一键生成 Word 附件；投递标签页 id 持久化到 `storage.session`
+- **扩展**：来源校验按 `origin` 精确比对；保存自定义应用地址时申请权限并动态注册内容脚本，支持 Docker / 自有域名 / Tunnel 部署
+- **性能**：八套简历模板拆分为 `template-parts/` 并按需加载，空闲时预取其余模板；`ResumePreview` 观察外框高度重算页数；Service Worker runtime 缓存上限 80 条
+- **投递看板**：下一步日期到期 / 逾期高亮与汇总提醒；Agent 状态与结果区域补充 `aria-live`
+- **离线评测**：新增技能同义词归一（JS / TS / K8s / Golang / Postgres / SpringBoot）与英文事实核对指标，重新生成 `docs/eval-report.md`
+- **工程**：ESLint 忽略 `.tools`、`.app-runtime` 等本地产物目录；新增 Dependabot 配置；`mock-deepseek` 支持 `MOCK_FAIL=length`；文档与测试数对齐
+
+### 验证
+
+- 单测：40 文件 / 347 用例（新增 JobAgentPanel 组件测试 5、模板按需加载 8、流式路由 4、跟进提醒 3、截断 2、评测 2 等）
+- `tsc --noEmit`、`npm run lint`（0 error）、`npm run build`（Next 16.5.3）通过
+- `npm run test:extension` 5 / 5；`npm run test:agent-apply` 全部 PASS
+- mock `MOCK_FAIL=length` 实测 `/api/ai/generate` 与 `/api/ai/full` 返回截断错误；浏览器实测 8 套模板切换与看板跟进提醒正常

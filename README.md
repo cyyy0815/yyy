@@ -78,7 +78,7 @@
 - **待投清单与批量 JD**：一次粘贴多条岗位描述（`---` 分隔，首行**公司 | 岗位**），按当前简历的匹配度排队；点**准备**可设该 JD 为当前 JD 并直接打开 AI 求职信，也可**按 JD 优化简历**（切到编辑页打开 AI 写作，已带这条 JD）或一键下载 ATS 文本；投完标记已投并设置跟进日期
 - **求职 Agent**：待投清单里点**启动求职 Agent**，先由模型规划步骤（工具白名单校验，失败/无 Key 回退本地计划），再逐步执行；本地步骤不发数据，AI 步骤流式生成并强制事实核对、手动采用（可撤销）；本地步骤跑完会把观察回灌给模型重新规划，也可补充要求再规划
 - **AI 工作台**：顶栏一级页面，选一个待投岗位后按当前简历与 JD 预演五步计划；启动后本地分析步骤自动跑完，AI 两步逐条确认后采用，最后一步 **自动投递**（Agent 工具）需要你单独点「执行投递」并确认。未配置 Key 时自动切到本地模式，按钮与步骤会标出**需配置 Key**，自动投递工具仍可用
-- **离线评测**：`npm run eval` 用岗位画像库与 5 段手写 JD 跑一遍指标（画像识别、覆盖率、核心要求分组收益、事实核对检出率），产出 `docs/eval-report.md`，改词库后可直接对比
+- **离线评测**：`npm run eval` 用岗位画像库与 5 段手写 JD 跑一遍指标（画像识别、覆盖率、核心要求分组收益、事实核对检出率、技能同义词归一、英文事实核对），产出 `docs/eval-report.md`，改词库后可直接对比
 - **演示场景**：顶栏**演示场景**一键载入**小林（2026 届）+ 6 个目标岗位**，从高匹配前端到 Vue、数据、Java、产品，匹配度明显拉开，适合现场演示与录屏；数据全部本地生成
 - **采集书签（无需安装插件）**：职位推荐页生成**采集本页职位**书签，拖到书签栏；在 BOSS直聘 / 拉勾 / 猎聘 / 智联 / 前程无忧的搜索结果页点一下，当前页岗位复制到剪贴板，回到职位推荐页点**粘贴采集结果**预览并加入待投清单（剪贴板不可用时可用**手动粘贴采集结果**文本框）。不自动翻页、不后台抓取、不新开网页、不绕过验证码
 - 生成 BOSS直聘、拉勾、猎聘、智联招聘、前程无忧的精准搜索链接
@@ -103,6 +103,7 @@
 npm install
 npm run dev       # http://localhost:3000
 npm run lint
+npm run typecheck  # tsc --noEmit
 npm test          # Vitest 单元与组件测试
 npm run build
 ```
@@ -157,7 +158,7 @@ npm run test:extension  # 扩展自动投递夹具（需要本机 Chrome）
 npm run test:agent-apply  # Agent 自动投递 UI 流程（需先启动生产服务）
 ```
 
-当前 39 个测试文件、341 个用例。纯函数覆盖 `normalizeResume` / `parseResumeJSON` / `parseImportFile`、整库与单份导出解析、数据版本与未来备份拒绝、投递记录收敛（含岗位链接 `applyUrl` 的 http(s) 校验）、自动投递工具（打招呼语生成、重复投递拦截、执行轨迹留档、扩展结果收敛、附件限制）与 Agent 计划（五步、自动投递需确认）、板块布局收敛 / 排序 / 显隐与适配建议、字体搭配校验与 CSS 变量、简历语言与英文回退 / 双语并列 / 固定文案本地化、ATS 文本生成与关键词覆盖、AI 事实核对（数字 / 技能 / 结构化名称）、技能匹配与评分（同族技能分组、15 份真实写法简历的岗位识别夹具）、技能同义词归一与 `C` / `C++` / `C#` 边界、批量 JD 解析（分隔线 / 表头 / 上限 / 截断）、新增岗位画像、JD 关键词与年限/学历识别、输入校验、技能分组与熟练度归一化、AI 提示词与求职信清理、AI 输出语言 / 双语分隔 / 英文提示词与整份 `english` 映射、安全响应头与 `sw.js` 缓存头生成，以及上游 SSE 解析（跨分片、CRLF、`reasoning_content`、`[DONE]`、截断检测与中止）。组件测试使用 jsdom + Testing Library，覆盖 `Dialog` 的模态语义、焦点陷阱、Escape / 遮罩关闭与焦点归还，`SectionLayoutEditor` 的隐藏不删内容、排序与恢复默认，八套模板按需加载、`JobAgentPanel` 自动投递确认面板 / 重复投递拦截 / 轨迹留档，以及 `OfflineBanner` 随网络状态出现 / 消失。
+当前 40 个测试文件、347 个用例。纯函数覆盖 `normalizeResume` / `parseResumeJSON` / `parseImportFile`、整库与单份导出解析、数据版本与未来备份拒绝、投递记录收敛（含岗位链接 `applyUrl` 的 http(s) 校验）、自动投递工具（打招呼语生成、重复投递拦截、执行轨迹留档、扩展结果收敛、附件限制）与 Agent 计划（五步、自动投递需确认）、板块布局收敛 / 排序 / 显隐与适配建议、字体搭配校验与 CSS 变量、简历语言与英文回退 / 双语并列 / 固定文案本地化、ATS 文本生成与关键词覆盖、AI 事实核对（数字 / 技能 / 结构化名称）、技能匹配与评分（同族技能分组、15 份真实写法简历的岗位识别夹具）、技能同义词归一与 `C` / `C++` / `C#` 边界、批量 JD 解析（分隔线 / 表头 / 上限 / 截断）、新增岗位画像、JD 关键词与年限/学历识别、输入校验、技能分组与熟练度归一化、AI 提示词与求职信清理、AI 输出语言 / 双语分隔 / 英文提示词与整份 `english` 映射、安全响应头与 `sw.js` 缓存头生成，以及上游 SSE 解析（跨分片、CRLF、`reasoning_content`、`[DONE]`、截断检测与中止）、流式路由 `handleAiStream`（无 Key / 参数校验 / 正常转发 / 截断报错）。组件测试使用 jsdom + Testing Library，覆盖 `Dialog` 的模态语义、焦点陷阱、Escape / 遮罩关闭与焦点归还，`SectionLayoutEditor` 的隐藏不删内容、排序与恢复默认，八套模板按需加载、`JobAgentPanel` 自动投递确认面板 / 重复投递拦截 / 轨迹留档，以及 `OfflineBanner` 随网络状态出现 / 消失。
 
 `.github/workflows/ci.yml` 在 push / PR 时依次执行 lint、`tsc --noEmit`、单元 / 组件测试、生产构建，再安装 `fonts-noto-cjk`、启动 `npm start`（standalone 生产服务）跑完整的浏览器 QA，随后运行扩展自动投递夹具测试（Chrome 由 runner 提供）；失败时上传 `.screenshots` 便于排查。
 
@@ -292,7 +293,7 @@ src/
       http.ts           SSE 编码、限额读取、同源校验、限流（IP 解析 + 桶回收）与错误响应
       deepseek.ts       上游请求、重试、SSE 解析
       client.ts         浏览器端 SSE 客户端
-    __tests__/          Vitest：storage / matching / skillSynonyms / jdMatch / jobLeads / jobBridge / capturedJobs / captureHash / bookmarklet / validate / SSE / 整份解析 / 撤销栈与会话持久化 / 技能分组 / 提示词 / AI 输出语言 / 投递 / 布局 / 字体搭配 / 简历语言 / ATS / 事实核对 / 安全响应头（341 个）
+    __tests__/          Vitest：storage / matching / skillSynonyms / jdMatch / jobLeads / jobBridge / capturedJobs / captureHash / bookmarklet / validate / SSE / 整份解析 / 撤销栈与会话持久化 / 技能分组 / 提示词 / AI 输出语言 / 投递 / 布局 / 字体搭配 / 简历语言 / ATS / 事实核对 / 安全响应头 / 流式路由公共处理（347 个）
   test/setup.ts         Vitest + jest-dom 初始化与自动 cleanup
 public/
   sw.js                 Service Worker：外壳 / 静态资源离线缓存与更新
@@ -304,7 +305,7 @@ scripts/mock-deepseek.mjs 本地 mock 上游（开发自测）
 scripts/pack-extension.mjs 把 extension/ 打成 zip（打包前校验 manifest 引用与图标尺寸）
 scripts/pack-submission.mjs 打包参赛材料（文档 + 参考资料 + 截图 + 源码快照）
 scripts/eval.mjs        生成离线评测报告（写入 docs/eval-report.md）
-docs/eval-report.md     离线评测结果：画像识别 / JD 覆盖率 / 分组收益 / 事实核对
+docs/eval-report.md     离线评测结果：画像识别 / JD 覆盖率 / 分组收益 / 事实核对 / 同义词归一 / 英文核对
 docs/DEPLOY.md         部署与在线演示说明（Docker / Node + nginx / Cloudflare Tunnel / Vercel、环境变量、限流与同源注意事项）
 提交材料/技术文档.pdf   参赛技术文档（17 页：概述 / 需求 / 架构 / AI 方案 / 实现 / 测试部署 / 创新点）
 提交材料/作品介绍文档.pdf 参赛作品介绍（16 页：摘要 / 目录 / 项目详情 / 亮点 / AI 落地 / 关键技术 / 截图 / 附录）

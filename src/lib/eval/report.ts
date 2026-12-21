@@ -20,6 +20,18 @@ export type EvalResult = {
     cleanSamples: number;
     falsePositives: number;
   };
+  synonyms: {
+    total: number;
+    extracted: number;
+    matched: number;
+    rows: { alias: string; canonical: string; ok: boolean }[];
+  };
+  englishFactCheck: {
+    injected: number;
+    detected: number;
+    cleanSamples: number;
+    falsePositives: number;
+  };
 };
 
 /** 只保留词库能识别的技能：core 里的「工程化」「浏览器」是抽象要求，不能当技能写进简历。 */
@@ -160,6 +172,35 @@ const INJECTED_FACTS = [
   "把留存提升 18%",
 ];
 
+/** 常见同义写法：JD 里用别名，也应归一为规范技能并被只写规范名的简历覆盖。 */
+const SYNONYM_CASES = [
+  { canonical: "JavaScript", alias: "JS" },
+  { canonical: "TypeScript", alias: "TS" },
+  { canonical: "Kubernetes", alias: "K8s" },
+  { canonical: "Go", alias: "Golang" },
+  { canonical: "PostgreSQL", alias: "Postgres" },
+  { canonical: "Spring Boot", alias: "SpringBoot" },
+];
+
+/** 英文注入事实：同样来自素材之外，用于确认英文文本的数字与技能也能检出。 */
+const INJECTED_FACTS_EN = [
+  "Reduced page load time by 42%",
+  "Served 30 million requests per day",
+  "Led a team of 12 engineers",
+  "Used Kafka for asynchronous pipelines",
+  "Built a unified GraphQL gateway",
+  "Improved conversion rate by 37%",
+  "Cut infrastructure cost by 60%",
+  "Adopted Rust for the core module",
+];
+
+const CLEAN_SAMPLES_EN = [
+  "Developed internal admin systems.",
+  "Reviewed requirements with the product team.",
+  "Diagnosed and fixed production issues.",
+  "Collaborated with backend engineers on APIs.",
+];
+
 export function runEvaluation(): EvalResult {
   // 1. 画像识别：用画像自己的核心技能造简历，看能不能认回同一个岗位
   let correct = 0;
@@ -221,6 +262,35 @@ export function runEvaluation(): EvalResult {
     warnings: checkGeneratedText(`${baseSource}${fact}。`, baseSource),
   }));
 
+  // 6. 同义词归一：JD 只写别名，简历只写规范名，两边都应正确对应
+  const synonymJd = `任职要求：熟悉 ${SYNONYM_CASES.map((item) => item.alias).join(" / ")}。`;
+  const synonymKeywords = extractJdKeywords(synonymJd);
+  const synonymResume = resumeFromProfile(
+    JOB_PROFILES[0],
+    SYNONYM_CASES.map((item) => item.canonical),
+  );
+  const synonymMatched = new Set(
+    analyzeJd(synonymJd, synonymResume).matched,
+  );
+  const synonymRows = SYNONYM_CASES.map((item) => ({
+    ...item,
+    ok:
+      synonymKeywords.includes(item.canonical) &&
+      synonymMatched.has(item.canonical),
+  }));
+
+  // 7. 英文事实核对：英文输出里的素材外数字 / 技能也应检出，干净文本不误报
+  const enSource =
+    "Developed internal admin systems and reviewed requirements with the product team.";
+  const enProcessed = CLEAN_SAMPLES_EN.map((sample) => ({
+    sample,
+    warnings: checkGeneratedText(`${sample} ${enSource}`, enSource),
+  }));
+  const enInjected = INJECTED_FACTS_EN.map((fact) => ({
+    fact,
+    warnings: checkGeneratedText(`${enSource} ${fact}.`, enSource),
+  }));
+
   return {
     profileAccuracy: { total: JOB_PROFILES.length, correct },
     jdCoverage: {
@@ -243,6 +313,19 @@ export function runEvaluation(): EvalResult {
       detected: injected.filter((item) => item.warnings.length > 0).length,
       cleanSamples: cleanSamples.length,
       falsePositives: cleanSamples.filter((item) => item.warnings.length > 0).length,
+    },
+    synonyms: {
+      total: SYNONYM_CASES.length,
+      extracted: synonymRows.filter((row) => synonymKeywords.includes(row.canonical))
+        .length,
+      matched: synonymRows.filter((row) => synonymMatched.has(row.canonical)).length,
+      rows: synonymRows,
+    },
+    englishFactCheck: {
+      injected: enInjected.length,
+      detected: enInjected.filter((item) => item.warnings.length > 0).length,
+      cleanSamples: enProcessed.length,
+      falsePositives: enProcessed.filter((item) => item.warnings.length > 0).length,
     },
   };
 }
@@ -301,11 +384,32 @@ export function renderReport(result: EvalResult): string {
     `| 注入事实检出 | **${result.factCheck.detected} / ${result.factCheck.injected}** |`,
     `| 干净文本误报 | ${result.factCheck.falsePositives} / ${result.factCheck.cleanSamples} |`,
     "",
+    "## 6. 技能同义词归一",
+    "",
+    "JD 只写常见别名，简历只写规范技能名，检查两边能否正确对应（识别为规范技能并被简历覆盖）：",
+    "",
+    "| JD 写法 | 规范技能 | 结果 |",
+    "|---|---|---|",
+    ...result.synonyms.rows.map(
+      (row) => `| ${row.alias} | ${row.canonical} | ${row.ok ? "✅ 命中" : "❌ 未命中"} |`,
+    ),
+    "",
+    `- 归一并覆盖：**${result.synonyms.matched} / ${result.synonyms.total}**（规范技能提取 ${result.synonyms.extracted} / ${result.synonyms.total}）`,
+    "",
+    "## 7. 英文事实核对",
+    "",
+    `对 ${result.englishFactCheck.injected} 条英文注入事实检查检出率，并用 ${result.englishFactCheck.cleanSamples} 条英文干净文本检查误报：`,
+    "",
+    "| 指标 | 结果 |",
+    "|---|---|",
+    `| 英文注入事实检出 | **${result.englishFactCheck.detected} / ${result.englishFactCheck.injected}** |`,
+    `| 英文干净文本误报 | ${result.englishFactCheck.falsePositives} / ${result.englishFactCheck.cleanSamples} |`,
+    "",
     "## 局限",
     "",
     "- 样本由画像库自动构造 + 5 段手写 JD，规模小，不代表公开基准；",
     "- 第 1、2 节的简历由画像生成，存在循环性，第 4 节用手写文案缓解；",
-    "- 事实核对只做字面比对，同义改写、跨语言表达可能漏报，也不判断内容是否正确。",
+    "- 事实核对只做字面比对，中英文的数字与技能已覆盖，但同义改写仍可能漏报，也不判断内容是否正确。",
     "",
   ];
 
