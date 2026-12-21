@@ -1458,11 +1458,11 @@ docs/eval-report.md             ✅ 生成物（随仓库提交，便于评审�
 - **投递看板**：下一步日期到期 / 逾期高亮与汇总提醒；Agent 状态与结果区域补充 `aria-live`
 - **离线评测**：新增技能同义词归一（JS / TS / K8s / Golang / Postgres / SpringBoot）与英文事实核对指标，重新生成 `docs/eval-report.md`
 - **限流**：AI 接口按接口名（generate / full / plan / probe）分桶限流，互不挤占额度
-- **工程**：ESLint 忽略 `.tools`、`.app-runtime` 等本地产物目录；新增 Dependabot 配置；`mock-deepseek` 支持 `MOCK_FAIL=length`；文档与测试数对齐
+- **工程**：ESLint 忽略 `.tools`、`.app-runtime` 等本地产物目录；新增 Dependabot 配置；`mock-deepseek` 支持 `MOCK_FAIL=length`；接入 @vitest/coverage-v8 并设覆盖率门槛（语句 72% / 分支 63% / 函数 78% / 行 75%，CI 运行覆盖率）；AppShell 抽离标签页 / 模板 / 页码 / 提示条 hooks 到 `useWorkspacePreferences`；文档与测试数对齐
 
 ### 验证
 
-- 单测：41 文件 / 357 用例（新增 JobAgentPanel 组件测试 5、模板按需加载 8、流式路由 4、AI HTTP 工具 10、跟进提醒 3、截断 2、评测 2 等）
+- 单测：42 文件 / 364 用例（新增 JobAgentPanel 组件测试 5、模板按需加载 8、流式路由 4、AI HTTP 工具 10、工作区偏好 hooks 7、跟进提醒 3、截断 2、评测 2 等）；覆盖率 语句 75.0% / 分支 65.7% / 函数 80.8% / 行 77.9%
 - `tsc --noEmit`、`npm run lint`（0 error）、`npm run build`（Next 16.5.3）通过
 - `npm run test:extension` 5 / 5；`npm run test:agent-apply` 全部 PASS
 - mock `MOCK_FAIL=length` 实测 `/api/ai/generate` 与 `/api/ai/full` 返回截断错误；浏览器实测 8 套模板切换与看板跟进提醒正常

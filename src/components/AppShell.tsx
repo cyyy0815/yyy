@@ -18,6 +18,12 @@ import { JobCaptureDialog } from "@/components/jobs/JobCaptureDialog";
 import { useResume } from "@/hooks/useResume";
 import { useResumeDocuments } from "@/hooks/useResumeDocuments";
 import {
+  usePageNumbers,
+  useStoredTemplate,
+  useTransientNotice,
+  useWorkspaceTab,
+} from "@/hooks/useWorkspacePreferences";
+import {
   getBackupReminderSnapshot,
   refreshBackupReminder,
   subscribeBackupReminder,
@@ -50,7 +56,6 @@ import { mergeCapturedJobs, capturedJobKey, type CapturedJob } from "@/lib/captu
 import { clearCaptureHash, readCaptureHash } from "@/lib/captureHash";
 import { resolveSectionLayout } from "@/lib/layout";
 import {
-  isTemplateId,
   type Resume,
   type ResumeSectionKey,
   type TemplateId,
@@ -66,19 +71,6 @@ const TEMPLATES: { id: TemplateId; label: string }[] = [
   { id: "academic", label: "学术" },
   { id: "card", label: "卡片" },
 ];
-
-const TEMPLATE_KEY = "resume-workshop:template";
-const PAGE_NUMBERS_KEY = "resume-workshop:page-numbers";
-
-function readShowPageNumbers(): boolean {
-  try {
-    return window.localStorage.getItem(PAGE_NUMBERS_KEY) !== "off";
-  } catch {
-    return true;
-  }
-}
-
-type Tab = "edit" | "jobs" | "agent";
 
 /**
  * 两个非默认标签页按需加载：首屏只下载「编辑简历」需要的代码，
@@ -119,21 +111,10 @@ const AgentWorkbench = dynamic(
   { ssr: false, loading: TabFallback },
 );
 type MobilePane = "form" | "preview";
-type Notice = { type: "ok" | "error"; message: string } | null;
 
 const subscribeToHydration = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
-
-function readTemplate(): TemplateId {
-  try {
-    const saved = window.localStorage.getItem(TEMPLATE_KEY);
-    if (isTemplateId(saved)) return saved;
-  } catch {
-    // ignore
-  }
-  return "modern";
-}
 
 function formatClock(timestamp: number): string {
   try {
@@ -242,18 +223,11 @@ function ResumeWorkspace({
     canRedo,
   } = useResume();
 
-  const [tab, setTab] = useState<Tab>(() =>
-    window.location.hash.startsWith("#agent")
-      ? "agent"
-      : window.location.hash.startsWith("#jobs")
-        ? "jobs"
-        : "edit",
-  );
-  const [template, setTemplate] = useState<TemplateId>(readTemplate);
+  const [tab, setTab] = useWorkspaceTab();
+  const [template, setTemplate] = useStoredTemplate(isDirty);
   const [mobilePane, setMobilePane] = useState<MobilePane>("form");
-  const [showPageNumbers, setShowPageNumbers] =
-    useState(readShowPageNumbers);
-  const [notice, setNotice] = useState<Notice>(null);
+  const [showPageNumbers, setShowPageNumbers] = usePageNumbers();
+  const [notice, setNotice] = useTransientNotice();
   const [resumeVersion, setResumeVersion] = useState(0);
   const [atsOpen, setAtsOpen] = useState(false);
   const [fitOpen, setFitOpen] = useState(false);
@@ -279,57 +253,6 @@ function ResumeWorkspace({
     setTemplate,
   });
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(TEMPLATE_KEY, template);
-    } catch {
-      // ignore
-    }
-  }, [template]);
-
-  // 另一个标签页切换文档会连带切换模板；本页没有未保存修改时跟随，避免预览突然换版。
-  useEffect(() => {
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== TEMPLATE_KEY || isDirty) return;
-      if (isTemplateId(event.newValue)) setTemplate(event.newValue);
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, [isDirty]);
-
-  useEffect(() => {
-    document.documentElement.dataset.pageNumbers = showPageNumbers
-      ? "on"
-      : "off";
-    try {
-      window.localStorage.setItem(
-        PAGE_NUMBERS_KEY,
-        showPageNumbers ? "on" : "off",
-      );
-    } catch {
-      // ignore
-    }
-  }, [showPageNumbers]);
-
-  useEffect(() => {
-    const nextHash = tab === "agent" ? "#agent" : tab === "jobs" ? "#jobs" : "";
-    const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
-    try {
-      window.history.replaceState(null, "", nextUrl);
-    } catch {
-      // ignore
-    }
-  }, [tab]);
-
-  useEffect(() => {
-    const onHashChange = () => {
-      const hash = window.location.hash;
-      setTab(hash === "#agent" ? "agent" : hash === "#jobs" ? "jobs" : "edit");
-    };
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
   // 书签重新打开应用时可能只改 hash（不刷新页面），这里增量接收。
   const capturedJobsHandlerRef = useRef(onCapturedJobs);
   useEffect(() => {
@@ -346,7 +269,7 @@ function ResumeWorkspace({
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
+  }, [setTab]);
 
   // 旧版扩展的单条 JD：切到职位推荐页，由待投清单接收。
   useEffect(() => {
@@ -356,13 +279,7 @@ function ResumeWorkspace({
       unsubscribe();
       uninstall();
     };
-  }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(null), 2800);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [setTab]);
 
   // 撤销 / 重做快捷键：输入框内保留浏览器原生的文本撤销，避免两套历史互相打架。
   useEffect(() => {
