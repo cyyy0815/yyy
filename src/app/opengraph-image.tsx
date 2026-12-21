@@ -18,7 +18,7 @@ export default function OpengraphImage() {
           height: "100%",
           display: "flex",
           alignItems: "stretch",
-          background: "#faf9f7",
+          background: "#f8fafc",
           padding: 72,
         }}
       >
@@ -40,7 +40,7 @@ export default function OpengraphImage() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  background: "#1d4ed8",
+                  background: "#15803d",
                   borderRadius: 12,
                   marginRight: 18,
                 }}
@@ -61,7 +61,7 @@ export default function OpengraphImage() {
                     style={{
                       width: 16,
                       height: 3,
-                      background: "#1d4ed8",
+                      background: "#15803d",
                       borderRadius: 2,
                       marginBottom: 4,
                     }}
@@ -70,7 +70,7 @@ export default function OpengraphImage() {
                     style={{
                       width: 16,
                       height: 3,
-                      background: "#93b4f8",
+                      background: "#86efac",
                       borderRadius: 2,
                       marginBottom: 4,
                     }}
@@ -79,7 +79,7 @@ export default function OpengraphImage() {
                     style={{
                       width: 10,
                       height: 3,
-                      background: "#93b4f8",
+                      background: "#86efac",
                       borderRadius: 2,
                     }}
                   />
@@ -90,7 +90,7 @@ export default function OpengraphImage() {
                   fontSize: 24,
                   fontWeight: 700,
                   letterSpacing: 4,
-                  color: "#1d4ed8",
+                  color: "#15803d",
                 }}
               >
                 RESUME WORKSHOP
@@ -104,7 +104,7 @@ export default function OpengraphImage() {
                 fontWeight: 800,
                 lineHeight: 1.08,
                 letterSpacing: -2,
-                color: "#18181b",
+                color: "#0f172a",
               }}
             >
               Build a resume that fits the job.
@@ -114,7 +114,7 @@ export default function OpengraphImage() {
                 marginTop: 28,
                 fontSize: 28,
                 lineHeight: 1.45,
-                color: "#52525b",
+                color: "#475569",
               }}
             >
               8 templates · JD matching · AI writing
@@ -130,8 +130,8 @@ export default function OpengraphImage() {
                   padding: "10px 18px",
                   marginRight: 12,
                   borderRadius: 999,
-                  background: "#eef3ff",
-                  color: "#1d4ed8",
+                  background: "#dcfce7",
+                  color: "#15803d",
                   fontSize: 20,
                   fontWeight: 600,
                 }}
@@ -148,7 +148,7 @@ export default function OpengraphImage() {
             display: "flex",
             flexDirection: "column",
             background: "#ffffff",
-            border: "1px solid #e4e4e7",
+            border: "1px solid #e2e8f0",
             borderRadius: 18,
             padding: 36,
           }}
@@ -165,7 +165,7 @@ export default function OpengraphImage() {
                 width: 56,
                 height: 56,
                 borderRadius: 28,
-                background: "#eef3ff",
+                background: "#dcfce7",
                 marginRight: 18,
               }}
             />
@@ -175,7 +175,7 @@ export default function OpengraphImage() {
                   width: 180,
                   height: 12,
                   borderRadius: 6,
-                  background: "#18181b",
+                  background: "#0f172a",
                   marginBottom: 10,
                 }}
               />
@@ -184,7 +184,7 @@ export default function OpengraphImage() {
                   width: 120,
                   height: 9,
                   borderRadius: 5,
-                  background: "#a1a1aa",
+                  background: "#94a3b8",
                 }}
               />
             </div>
@@ -195,7 +195,7 @@ export default function OpengraphImage() {
               width: 76,
               height: 9,
               borderRadius: 5,
-              background: "#1d4ed8",
+              background: "#15803d",
               marginBottom: 18,
             }}
           />
@@ -206,7 +206,7 @@ export default function OpengraphImage() {
                 width: `${width}%`,
                 height: 8,
                 borderRadius: 4,
-                background: "#e4e4e7",
+                background: "#e2e8f0",
                 marginBottom: 10,
               }}
             />
@@ -217,7 +217,7 @@ export default function OpengraphImage() {
               width: 76,
               height: 9,
               borderRadius: 5,
-              background: "#1d4ed8",
+              background: "#15803d",
               marginTop: 20,
               marginBottom: 18,
             }}
@@ -229,7 +229,7 @@ export default function OpengraphImage() {
                 width: `${width}%`,
                 height: 8,
                 borderRadius: 4,
-                background: "#e4e4e7",
+                background: "#e2e8f0",
                 marginBottom: 10,
               }}
             />
@@ -243,7 +243,7 @@ export default function OpengraphImage() {
                   width: 62,
                   height: 24,
                   borderRadius: 12,
-                  background: index === 0 ? "#1d4ed8" : "#eef3ff",
+                  background: index === 0 ? "#15803d" : "#dcfce7",
                   marginRight: 10,
                 }}
               />

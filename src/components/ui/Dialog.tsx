@@ -190,7 +190,7 @@ export function Dialog({
   return createPortal(
     <div
       ref={backdropRef}
-      className="print-hide fixed inset-0 z-50 flex items-end justify-center bg-zinc-900/40 backdrop-blur-sm sm:items-center sm:p-4"
+      className="print-hide fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/40 backdrop-blur-[3px] motion-safe:animate-[dialog-backdrop-in_160ms_ease-out] sm:items-center sm:p-4"
       onMouseDown={(event) => {
         if (event.button === 0 && event.target === event.currentTarget) {
           onCloseRef.current();
@@ -206,20 +206,24 @@ export function Dialog({
         tabIndex={-1}
         data-qa={dataQa}
         {...panelData}
-        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl outline-none sm:rounded-2xl ${SIZES[size]}`}
+        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl ring-1 ring-black/5 outline-none motion-safe:animate-[dialog-panel-in_200ms_cubic-bezier(0.2,0.8,0.2,1)] sm:rounded-xl ${SIZES[size]}`}
       >
-        <header className="flex items-start justify-between gap-3 border-b border-zinc-100 px-5 py-4">
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-zinc-200 sm:hidden"
+        />
+        <header className="flex items-start justify-between gap-3 border-b border-zinc-200/70 px-5 py-4">
           <div>
             <h2
               id={titleId}
-              className="text-[15px] font-semibold text-zinc-900"
+              className="text-[15px] font-semibold tracking-tight text-zinc-900"
             >
               {title}
             </h2>
             {description ? (
               <p
                 id={descriptionId}
-                className="mt-0.5 text-[11.5px] leading-5 text-zinc-500"
+                className="mt-1 text-[12px] leading-5 text-zinc-500"
               >
                 {description}
               </p>
@@ -230,9 +234,16 @@ export function Dialog({
             onClick={() => onCloseRef.current()}
             aria-label="关闭"
             data-qa={closeDataQa}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[16px] leading-none text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-700"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 sm:h-8 sm:w-8"
           >
-            ×
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
+              <path
+                d="m4 4 8 8M12 4l-8 8"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         </header>
 
@@ -243,7 +254,7 @@ export function Dialog({
         </div>
 
         {footer ? (
-          <footer className="border-t border-zinc-100 px-5 py-3">
+          <footer className="border-t border-zinc-200/70 px-5 py-3">
             {footer}
           </footer>
         ) : null}

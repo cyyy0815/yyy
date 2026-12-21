@@ -12,7 +12,7 @@ export function OfflineBanner() {
     <div
       role="status"
       data-qa="offline-banner"
-      className="print-hide mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3"
+      className="print-hide mb-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3"
     >
       <p className="text-[12.5px] leading-6 text-amber-900">
         当前处于离线状态：编辑、预览与导出仍可使用，内容会保存到本机浏览器。

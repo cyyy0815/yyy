@@ -142,7 +142,7 @@ export function ServiceWorkerRegister() {
       <button
         type="button"
         onClick={applyUpdate}
-        className="rounded-full bg-zinc-900 px-3 py-1 text-[12px] font-medium text-white transition hover:bg-zinc-700"
+        className="rounded-full bg-green-700 px-3 py-1 text-[12px] font-medium text-white transition-colors hover:bg-green-800"
       >
         刷新
       </button>

@@ -1,8 +1,10 @@
-﻿# 简历工坊 (Resume Workshop)
+# 简历工坊 (Resume Workshop)
 
 浏览器里的简历制作 + 求职搜索推荐工具。简历数据只保存在本机 localStorage，无账号、无云端同步。可选的**AI 写简历**通过本项目的 Next.js 服务端路由调用 DeepSeek，API Key 不会进入浏览器。
 
 参考 UP简历 的基础能力，并增加了**根据简历内容推荐国内招聘网站搜索入口**的功能。
+
+> 界面视觉方向参考 [Nuxt UI](https://ui.nuxt.com/) 默认主题的浅色设计语言（slate 中性色 + green 主色、紧凑圆角、语义化按钮 / 输入框 / 徽标 / 胶囊标签页），由本项目自己的 React + Tailwind 组件实现，不依赖 Nuxt 运行时。
 
 ## 功能
 
@@ -72,9 +74,10 @@
 - 输出缺失要求与简历优化建议；缺失的具体技能可点击补进简历（同族要求合并成**React / Vue**这样的提示，不会把组合词写进技能标签）
 - **粘贴目标 JD 测匹配度**：技能关键词覆盖率、年限/学历要求核验、缺口建议，JD 内容仅保存在本机；**简历未体现**的技能可一键加入简历
 - **投递看板与多 JD**：按想投 / 已投 / 面试中 / Offer / 未通过五列管理投递；每条记录独立保存 JD、求职信、备注与下一步日期，任意一条 JD 可设为**当前 JD**供匹配和 AI 求职信使用
+- **自动投递（Agent 工具）**：求职 Agent / AI 工作台在「解析岗位 → 诊断差距 → 改写简介 → 生成求职信」之后，最后一步是「自动投递」；确认材料后点「执行投递」并确认，浏览器扩展会在岗位页点击投递入口、填写档案与求职信 / 默认打招呼语、上传可选简历附件并提交。成功会自动把投递记录移到「已投」，遇到登录、验证码或未知必填项会停下并让你重试；需要先加载 `extension/`，并在投递记录「编辑」里补岗位链接（采集岗位会自动带入）
 - **待投清单与批量 JD**：一次粘贴多条岗位描述（`---` 分隔，首行**公司 | 岗位**），按当前简历的匹配度排队；点**准备**可设该 JD 为当前 JD 并直接打开 AI 求职信，也可**按 JD 优化简历**（切到编辑页打开 AI 写作，已带这条 JD）或一键下载 ATS 文本；投完标记已投并设置跟进日期
 - **求职 Agent**：待投清单里点**启动求职 Agent**，先由模型规划步骤（工具白名单校验，失败/无 Key 回退本地计划），再逐步执行；本地步骤不发数据，AI 步骤流式生成并强制事实核对、手动采用（可撤销）；本地步骤跑完会把观察回灌给模型重新规划，也可补充要求再规划
-- **AI 工作台**：顶栏一级页面，选一个待投岗位后按当前简历与 JD 预演四步计划；启动后本地两步自动跑完，AI 两步逐条确认。未配置 Key 时自动切到本地模式，按钮与步骤会标出**需配置 Key**
+- **AI 工作台**：顶栏一级页面，选一个待投岗位后按当前简历与 JD 预演五步计划；启动后本地分析步骤自动跑完，AI 两步逐条确认后采用，最后一步 **自动投递**（Agent 工具）需要你单独点「执行投递」并确认。未配置 Key 时自动切到本地模式，按钮与步骤会标出**需配置 Key**，自动投递工具仍可用
 - **离线评测**：`npm run eval` 用岗位画像库与 5 段手写 JD 跑一遍指标（画像识别、覆盖率、核心要求分组收益、事实核对检出率），产出 `docs/eval-report.md`，改词库后可直接对比
 - **演示场景**：顶栏**演示场景**一键载入**小林（2026 届）+ 6 个目标岗位**，从高匹配前端到 Vue、数据、Java、产品，匹配度明显拉开，适合现场演示与录屏；数据全部本地生成
 - **采集书签（无需安装插件）**：职位推荐页生成**采集本页职位**书签，拖到书签栏；在 BOSS直聘 / 拉勾 / 猎聘 / 智联 / 前程无忧的搜索结果页点一下，当前页岗位复制到剪贴板，回到职位推荐页点**粘贴采集结果**预览并加入待投清单（剪贴板不可用时可用**手动粘贴采集结果**文本框）。不自动翻页、不后台抓取、不新开网页、不绕过验证码
@@ -150,11 +153,13 @@ mock 默认监听 8787；被占用时用 `MOCK_PORT=8790` 启动，并同步修�
 ```bash
 npm test            # 运行一次
 npm run test:watch  # 监听模式
+npm run test:extension  # 扩展自动投递夹具（需要本机 Chrome）
+npm run test:agent-apply  # Agent 自动投递 UI 流程（需先启动生产服务）
 ```
 
-当前 27 个测试文件、265 个用例。纯函数覆盖 `normalizeResume` / `parseResumeJSON` / `parseImportFile`、整库与单份导出解析、数据版本与未来备份拒绝、投递记录收敛、板块布局收敛 / 排序 / 显隐与适配建议、字体搭配校验与 CSS 变量、简历语言与英文回退 / 双语并列 / 固定文案本地化、ATS 文本生成与关键词覆盖、AI 事实核对（数字 / 技能 / 结构化名称）、技能匹配与评分（同族技能分组、15 份真实写法简历的岗位识别夹具）、技能同义词归一与 `C` / `C++` / `C#` 边界、批量 JD 解析（分隔线 / 表头 / 上限 / 截断）、新增岗位画像、JD 关键词与年限/学历识别、输入校验、技能分组与熟练度归一化、AI 提示词与求职信清理、AI 输出语言 / 双语分隔 / 英文提示词与整份 `english` 映射、安全响应头与 `sw.js` 缓存头生成，以及上游 SSE 解析（跨分片、CRLF、`reasoning_content`、`[DONE]` 与中止）。组件测试使用 jsdom + Testing Library，覆盖 `Dialog` 的模态语义、焦点陷阱、Escape / 遮罩关闭与焦点归还，`SectionLayoutEditor` 的隐藏不删内容、排序与恢复默认，以及 `OfflineBanner` 随网络状态出现 / 消失。
+当前 37 个测试文件、320 个用例。纯函数覆盖 `normalizeResume` / `parseResumeJSON` / `parseImportFile`、整库与单份导出解析、数据版本与未来备份拒绝、投递记录收敛（含岗位链接 `applyUrl` 的 http(s) 校验）、自动投递工具（打招呼语生成、扩展结果收敛、附件限制）与 Agent 计划（五步、自动投递需确认）、板块布局收敛 / 排序 / 显隐与适配建议、字体搭配校验与 CSS 变量、简历语言与英文回退 / 双语并列 / 固定文案本地化、ATS 文本生成与关键词覆盖、AI 事实核对（数字 / 技能 / 结构化名称）、技能匹配与评分（同族技能分组、15 份真实写法简历的岗位识别夹具）、技能同义词归一与 `C` / `C++` / `C#` 边界、批量 JD 解析（分隔线 / 表头 / 上限 / 截断）、新增岗位画像、JD 关键词与年限/学历识别、输入校验、技能分组与熟练度归一化、AI 提示词与求职信清理、AI 输出语言 / 双语分隔 / 英文提示词与整份 `english` 映射、安全响应头与 `sw.js` 缓存头生成，以及上游 SSE 解析（跨分片、CRLF、`reasoning_content`、`[DONE]` 与中止）。组件测试使用 jsdom + Testing Library，覆盖 `Dialog` 的模态语义、焦点陷阱、Escape / 遮罩关闭与焦点归还，`SectionLayoutEditor` 的隐藏不删内容、排序与恢复默认，以及 `OfflineBanner` 随网络状态出现 / 消失。
 
-`.github/workflows/ci.yml` 在 push / PR 时依次执行 lint、`tsc --noEmit`、单元 / 组件测试、生产构建，再安装 `fonts-noto-cjk`、启动 `next start` 跑完整的浏览器 QA（Chrome 由 runner 提供）；失败时上传 `.screenshots` 便于排查。
+`.github/workflows/ci.yml` 在 push / PR 时依次执行 lint、`tsc --noEmit`、单元 / 组件测试、生产构建，再安装 `fonts-noto-cjk`、启动 `npm start`（standalone 生产服务）跑完整的浏览器 QA，随后运行扩展自动投递夹具测试（Chrome 由 runner 提供）；失败时上传 `.screenshots` 便于排查。
 
 ### SEO、分享卡片与安装清单
 
@@ -188,7 +193,8 @@ CHROME_PATH="C:/path/to/chrome.exe" QA_BASE="http://localhost:3000" npm run qa
 - 生成接口边读边计数，请求体超过 64KB 立即中断，不会先把整段 body 读进内存；同时校验 `Origin` / `Sec-Fetch-Site`，只接受同源页面发起的请求，第三方站点无法借访客的 IP 与你的 Key 消耗额度（返回 403）。
 - 按 IP 做简单限流（10 次 / 10 分钟，内存实现；限流桶有上限并回收过期项）。IP 取 `X-Forwarded-For` 最右侧一跳，代理层数用 `TRUSTED_PROXY_HOPS` 指定。多实例部署需换成 Redis / KV 等共享存储；公网部署建议再加登录或访问控制。
 - 全站响应头包含 CSP、HSTS、`nosniff`、`X-Frame-Options: DENY`、严格 Referrer-Policy、Permissions-Policy、COOP / CORP，并关闭 `X-Powered-By`。生产 CSP 不含 `unsafe-eval`；开发模式仅为 React 调试与 HMR 放行 eval 和 WebSocket。CSP 保留 inline script / style 以兼容 Next 启动脚本与行内样式；如需严格 nonce CSP，需要改为动态渲染。
-- AI 路由需要 Node.js 运行时（`next start` 或 Vercel 等），不能再使用纯静态导出；不要从浏览器直连 DeepSeek。
+- AI 路由需要 Node.js 运行时（`next start`、Docker / standalone 或任意 Node 平台），不能再使用纯静态导出；不要从浏览器直连 DeepSeek。
+- 部署方式不绑定单一平台：`npm run build` 会自动把构建号写进 `<meta name="build-sha">`；Docker、Node + nginx、Cloudflare Tunnel 临时演示与 Vercel 的步骤见 `docs/DEPLOY.md`，其中 `npm run tunnel` 可在无需账号的情况下把本机生产服务临时暴露为 HTTPS 地址。
 - 公网部署建议设置 `NEXT_PUBLIC_SITE_URL`（例如 `https://resume.example.com`），让 OG / Twitter 分享图使用绝对地址；未设置时 Next.js 会退回请求域名。
 - 生产环境注册 Service Worker，缓存应用外壳、构建静态资源与图标，方便添加到主屏并离线打开。缓存不含简历内容、导入文件、AI 请求或响应；简历数据仍只存在 localStorage。首次访问必须联网，开发模式不注册 SW。
 
@@ -272,7 +278,7 @@ src/
     fonts.ts            字体搭配预设、校验与标题 / 正文 CSS 变量
     language.ts         简历语言、板块标题、固定文案本地化与英文 / 双语展示视图
     agent/
-      plan.ts           求职 Agent 的四步计划（随简历与 JD 变化，不依赖模型）
+      plan.ts           求职 Agent 的五步计划（含自动投递工具；随简历与 JD 变化，不依赖模型）
       tools.ts          本地工具：解析 JD、诊断差距（结果可解释、不发数据）
       types.ts          计划 / 步骤状态 / 执行轨迹类型
     ai/
@@ -298,11 +304,11 @@ scripts/pack-extension.mjs 把 extension/ 打成 zip（打包前校验 manifest 
 scripts/pack-submission.mjs 打包参赛材料（文档 + 参考资料 + 截图 + 源码快照）
 scripts/eval.mjs        生成离线评测报告（写入 docs/eval-report.md）
 docs/eval-report.md     离线评测结果：画像识别 / JD 覆盖率 / 分组收益 / 事实核对
-docs/DEPLOY.md         部署与在线演示说明（Vercel / Node + nginx、环境变量、限流与同源注意事项）
+docs/DEPLOY.md         部署与在线演示说明（Docker / Node + nginx / Cloudflare Tunnel / Vercel、环境变量、限流与同源注意事项）
 提交材料/技术文档.pdf   参赛技术文档（17 页：概述 / 需求 / 架构 / AI 方案 / 实现 / 测试部署 / 创新点）
 提交材料/作品介绍文档.pdf 参赛作品介绍（16 页：摘要 / 目录 / 项目详情 / 亮点 / AI 落地 / 关键技术 / 截图 / 附录）
 docs/build-tech-doc.py 技术文档生成脚本（输出 docs/技术文档.docx，PDF 导出到 提交材料/）
-extension/              旧版 Chrome MV3 扩展（兼容保留；当前主路径是职位页的采集书签）
+extension/              Chrome MV3 扩展：岗位采集、填表与自动投递（自动投递需要加载解压扩展）
 .github/workflows/ci.yml lint + 类型检查 + 单测 / 组件测试 + 构建 + 生产模式浏览器 QA
 vitest.config.mts        Vitest（jsdom + React 插件 + tsconfig paths）
 .env.example            环境变量示例
@@ -319,6 +325,7 @@ PROGRESS.md             工作流与进度（中断后从这里继续）
 - 推荐匹配与事实核对读取中文原文（技能也一样），切换语言不会改变推荐分数
 - AI 生成内容需要人工核对，尤其是数字、项目结果与时间；模型可能给出不准确的表述
 - 超长简历会自然跨页，页码由浏览器按 `@page` 自动生成；预览中的页数、分页线为估算值（手动分页与条目内空隙无法精确预判），实际以打印预览为准
+- 自动投递是 Agent 中需要单独确认的工具步骤，依赖扩展对招聘站页面的通用适配（BOSS直聘 / 拉勾 / 猎聘 / 智联 / 前程无忧）：平台改版、登录限制、验证码、额外必填项或非标准表单时会自动暂停并交给你在页面处理；不会绕过验证码，也不会填写身份证、银行卡、密码等敏感字段
 - 双栏模板打印时改为**浮动侧栏 + 固定栏宽正文**：正文可正常跨页，续页保持同样栏宽；侧栏内容超过一页时，侧栏会连同底色一起延续到续页
 - 打印页码依赖 Chrome / Edge 的 `@page` margin box，Firefox 与 Safari 不会显示**第 N / M 页**，但简历正文、分页与配色仍可正常打印。导出 PDF 建议使用 Chrome / Edge；其他浏览器可在打印对话框中关闭页眉页脚，或关闭本工具的页码开关后自行添加页码
 - 证件照只在浏览器内压缩为 400×400 JPEG，不保留原图，也不做抠图或美颜；照片会增加 JSON 备份与 localStorage 的体积
@@ -348,14 +355,7 @@ PROGRESS.md             工作流与进度（中断后从这里继续）
 
 - 技术文档：[提交材料/技术文档.pdf](提交材料/技术文档.pdf)（17 页）
 - 作品介绍文档：[提交材料/作品介绍文档.pdf](提交材料/作品介绍文档.pdf)（16 页）
-- 在线演示：[https://yyy-sandy.vercel.app/](https://yyy-sandy.vercel.app/)
+- 在线演示：[https://yyy-sandy.vercel.app/](https://yyy-sandy.vercel.app/)（部分网络不可达；可改用 `npm run tunnel` 临时公网演示，见部署说明）
 - 离线评测报告：[docs/eval-report.md](docs/eval-report.md)（`npm run eval` 生成）
 - 部署说明：[docs/DEPLOY.md](docs/DEPLOY.md)
 - 旧版浏览器扩展（可选，已不作为主路径）：[extension/README.md](extension/README.md)
-
-
-
-
-
-
-

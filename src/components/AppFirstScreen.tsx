@@ -10,17 +10,17 @@ export function AppFirstScreen() {
     <div className="relative isolate flex min-h-screen flex-col overflow-hidden" aria-busy="true">
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_88%_-5%,rgba(29,78,216,0.10),transparent_70%),radial-gradient(45%_40%_at_0%_100%,rgba(24,24,27,0.06),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_88%_-5%,rgba(21,128,61,0.10),transparent_70%),radial-gradient(45%_40%_at_0%_100%,rgba(15,23,42,0.06),transparent_70%)]"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:linear-gradient(to_right,rgba(24,24,27,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(24,24,27,0.045)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"
+        className="pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:linear-gradient(to_right,rgba(15,23,42,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(15,23,42,0.05)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"
       />
 
-      <header className="print-hide sticky top-0 z-20 border-b border-zinc-900/10 bg-[#faf9f7]/85 backdrop-blur">
+      <header className="print-hide sticky top-0 z-20 border-b border-zinc-200 bg-[#f8fafc]/80 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-[1500px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:px-6">
           <div className="flex shrink-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 font-serif text-[15px] text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-600 text-[15px] font-semibold text-white shadow-sm">
               简
             </span>
             <span className="hidden leading-tight sm:block">
@@ -33,16 +33,16 @@ export function AppFirstScreen() {
             </span>
           </div>
 
-          <div className="flex items-center rounded-full border border-zinc-200 bg-white p-0.5">
-            <span className="rounded-full bg-zinc-900 px-2.5 py-1.5 text-[12px] font-medium text-white sm:px-4 sm:text-[12.5px]">
+          <div className="flex items-center rounded-lg bg-zinc-100 p-1">
+            <span className="rounded-md bg-white px-2.5 py-1.5 text-[12px] font-medium text-zinc-900 shadow-sm ring-1 ring-zinc-200/70 sm:px-3.5 sm:text-[12.5px]">
               <span className="sm:hidden">编辑</span>
               <span className="hidden sm:inline">编辑简历</span>
             </span>
-            <span className="px-2.5 py-1.5 text-[12px] font-medium text-zinc-500 sm:px-4 sm:text-[12.5px]">
+            <span className="rounded-md px-2.5 py-1.5 text-[12px] font-medium text-zinc-500 sm:px-3.5 sm:text-[12.5px]">
               <span className="sm:hidden">推荐</span>
               <span className="hidden sm:inline">职位推荐</span>
             </span>
-            <span className="px-2.5 py-1.5 text-[12px] font-medium text-zinc-500 sm:px-4 sm:text-[12.5px]">
+            <span className="rounded-md px-2.5 py-1.5 text-[12px] font-medium text-zinc-500 sm:px-3.5 sm:text-[12.5px]">
               <span className="sm:hidden">AI</span>
               <span className="hidden sm:inline">AI 工作台</span>
             </span>
@@ -51,7 +51,7 @@ export function AppFirstScreen() {
           <div className="flex shrink-0 items-center gap-1.5 text-[12px] text-zinc-500">
             <span className="hidden rounded-lg px-2 py-1 sm:inline">导入</span>
             <span className="rounded-lg border border-zinc-200 px-2 py-1">导出</span>
-            <span className="rounded-lg bg-zinc-900/85 px-3 py-1 text-white">
+            <span className="rounded-md bg-green-700 px-3 py-1 text-white">
               打印 / PDF
             </span>
           </div>
@@ -64,7 +64,7 @@ export function AppFirstScreen() {
             <span aria-hidden="true" className="h-px w-7 bg-zinc-400" />
             RESUME WORKSHOP
           </p>
-          <h1 className="mt-5 max-w-[13em] font-serif text-[38px] font-semibold leading-[1.18] tracking-tight text-zinc-900 sm:text-[52px]">
+          <h1 className="mt-5 max-w-[13em] text-[36px] font-semibold leading-[1.14] tracking-[-0.02em] text-zinc-900 sm:text-[50px]">
             把简历写成
             <br />
             你想去的岗位
@@ -84,7 +84,7 @@ export function AppFirstScreen() {
               <li key={item.strong} className="flex items-start gap-2.5">
                 <span
                   aria-hidden="true"
-                  className="mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-blue-700/10 text-blue-700"
+                  className="mt-[3px] flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-green-600/10 text-green-700"
                 >
                   <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" fill="none" aria-hidden="true">
                     <path
@@ -106,9 +106,9 @@ export function AppFirstScreen() {
 
           <div
             role="status"
-            className="mt-8 flex flex-wrap items-center gap-2.5 rounded-2xl border border-zinc-200/80 bg-white/80 px-4 py-3 text-[12px] text-zinc-600 shadow-[0_1px_2px_rgba(0,0,0,0.03)] backdrop-blur"
+            className="mt-8 flex flex-wrap items-center gap-2.5 rounded-xl border border-zinc-200 bg-white/80 px-4 py-3 text-[12px] text-zinc-600 shadow-[0_1px_2px_rgba(2,6,23,0.04)] backdrop-blur"
           >
-            <span className="h-2 w-2 motion-safe:animate-pulse rounded-full bg-blue-700" />
+            <span className="h-2 w-2 motion-safe:animate-pulse rounded-full bg-green-600" />
             正在载入编辑器，你的简历数据仍保存在本机
             <span className="text-zinc-400">·</span>
             <span className="text-zinc-500">首次加载后即可开始编辑</span>
@@ -124,7 +124,7 @@ export function AppFirstScreen() {
 
         <section aria-hidden="true" className="relative hidden justify-center lg:flex">
           <div className="relative w-full max-w-[452px]">
-            <div className="absolute -right-8 top-8 z-10 w-[172px] rounded-2xl border border-zinc-200/80 bg-white/95 p-3.5 shadow-[0_18px_40px_-18px_rgba(24,24,27,0.35)] backdrop-blur">
+            <div className="absolute -right-8 top-8 z-10 w-[172px] rounded-xl border border-zinc-200 bg-white/95 p-3.5 shadow-[0_18px_40px_-18px_rgba(24,24,27,0.35)] backdrop-blur">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-medium tracking-[0.14em] text-zinc-500">
                   JD 匹配度
@@ -144,7 +144,7 @@ export function AppFirstScreen() {
               </p>
             </div>
 
-            <div className="rounded-[28px] border border-zinc-200 bg-[#e9e6e2] p-4 shadow-[0_36px_80px_-40px_rgba(24,24,27,0.5)]">
+            <div className="rounded-xl border border-zinc-200 bg-zinc-200/60 p-4 shadow-[0_36px_80px_-40px_rgba(24,24,27,0.5)]">
               <div className="aspect-[210/297] w-full overflow-hidden rounded-xl bg-white px-8 py-7 shadow-[0_1px_0_rgba(0,0,0,0.04)]">
                 <div className="flex items-start justify-between gap-6">
                   <div className="min-w-0">
@@ -235,7 +235,7 @@ export function AppFirstScreen() {
               </div>
             </div>
 
-            <div className="absolute -bottom-4 -left-6 z-10 flex items-center gap-2.5 rounded-full border border-zinc-200/80 bg-white px-4 py-2.5 shadow-[0_14px_30px_-16px_rgba(24,24,27,0.35)]">
+            <div className="absolute -bottom-4 -left-6 z-10 flex items-center gap-2.5 rounded-full border border-zinc-200 bg-white px-4 py-2.5 shadow-[0_14px_30px_-16px_rgba(24,24,27,0.35)]">
               <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-900 text-white">
                 <svg viewBox="0 0 16 16" className="h-3 w-3" fill="none" aria-hidden="true">
                   <rect x="3.2" y="7" width="9.6" height="6.4" rx="1.6" stroke="currentColor" strokeWidth="1.4" />
@@ -250,8 +250,16 @@ export function AppFirstScreen() {
         </section>
       </main>
 
-      <footer className="print-hide mx-auto w-full max-w-[1500px] px-4 pb-8 text-[11px] text-zinc-500 lg:px-6">
-        数据仅保存在本机浏览器 · 导出 JSON 可备份或迁移 · 求职推荐基于本地岗位画像
+      <footer className="print-hide mx-auto w-full max-w-[1500px] px-4 pb-8 lg:px-6">
+        <div className="flex flex-col gap-1.5 border-t border-zinc-200/70 pt-4 text-[11px] text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-[12px] font-semibold tracking-tight text-zinc-700">
+            简历工坊
+            <span className="ml-2 font-sans text-[9.5px] tracking-[0.16em] text-zinc-400">
+              RESUME WORKSHOP
+            </span>
+          </span>
+          <span>数据仅保存在本机浏览器 · 导出 JSON 可备份或迁移 · 求职推荐基于本地岗位画像</span>
+        </div>
       </footer>
     </div>
   );

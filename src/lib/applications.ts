@@ -23,6 +23,8 @@ export type JobApplication = {
   status: ApplicationStatus;
   /** 该岗位自己的 JD，可留空；不依赖全局「当前 JD」。 */
   jd: string;
+  /** 岗位详情 / 投递页链接，自动投递与「打开岗位」使用；只接受 http(s)。 */
+  applyUrl: string;
   coverLetter: string;
   note: string;
   /** 投递时使用的简历标题，便于区分版本。 */
@@ -40,6 +42,7 @@ const LIMITS = {
   role: 100,
   city: 50,
   jd: 8000,
+  applyUrl: 1000,
   coverLetter: 12000,
   note: 4000,
   resumeTitle: 60,
@@ -61,6 +64,20 @@ function asTimestamp(value: unknown): number {
         ? Number(value)
         : NaN;
   return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0;
+}
+
+/** 只接受 http(s) 绝对地址，避免把 javascript: 等危险协议带进渲染或扩展。 */
+export function safeApplicationUrl(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim().slice(0, LIMITS.applyUrl);
+  if (!trimmed) return "";
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return url.href;
+  } catch {
+    return "";
+  }
 }
 
 export function isApplicationStatus(
@@ -106,6 +123,7 @@ export function createEmptyApplication(
     city: "",
     status: "wishlist",
     jd: "",
+    applyUrl: "",
     coverLetter: "",
     note: "",
     resumeTitle: asText(resumeTitle, LIMITS.resumeTitle).trim(),
@@ -141,6 +159,7 @@ export function normalizeApplication(input: unknown): JobApplication | null {
     city,
     status: isApplicationStatus(input.status) ? input.status : "wishlist",
     jd,
+    applyUrl: safeApplicationUrl(input.applyUrl),
     coverLetter,
     note,
     resumeTitle: asText(input.resumeTitle, LIMITS.resumeTitle).trim(),

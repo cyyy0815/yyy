@@ -12,7 +12,7 @@ export function SkillChip({
   title?: string;
 }) {
   const styles = {
-    matched: "border-emerald-100 bg-emerald-50 text-emerald-700",
+    matched: "border-green-200 bg-green-50 text-green-700",
     missing: "border-amber-100 bg-amber-50 text-amber-700",
     bonus: "border-blue-100 bg-blue-50 text-blue-700",
   };

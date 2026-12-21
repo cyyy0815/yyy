@@ -86,8 +86,8 @@ type Tab = "edit" | "jobs" | "agent";
  */
 const TabFallback = () => (
   <div className="space-y-3" aria-busy="true">
-    <div className="h-16 rounded-2xl bg-zinc-100 motion-safe:animate-pulse" />
-    <div className="h-40 rounded-2xl bg-zinc-100 motion-safe:animate-pulse" />
+    <div className="h-16 rounded-xl bg-zinc-100 motion-safe:animate-pulse" />
+    <div className="h-40 rounded-xl bg-zinc-100 motion-safe:animate-pulse" />
   </div>
 );
 
@@ -206,7 +206,7 @@ export function AppShell() {
         <div
           aria-hidden="true"
           data-splash="true"
-          className="print-hide pointer-events-none fixed inset-0 z-[80] overflow-hidden bg-[#faf9f7] motion-safe:animate-[splash-out_240ms_ease-out_forwards] motion-reduce:hidden"
+          className="print-hide pointer-events-none fixed inset-0 z-[80] overflow-hidden bg-[#f8fafc] motion-safe:animate-[splash-out_240ms_ease-out_forwards] motion-reduce:hidden"
         >
           <AppFirstScreen />
         </div>
@@ -849,7 +849,7 @@ function ResumeWorkspace({
       >
         跳到主要内容
       </a>
-      <header className="print-hide sticky top-0 z-30 border-b border-zinc-200/70 bg-[#faf9f7]/85 backdrop-blur">
+      <header className="print-hide sticky top-0 z-30 border-b border-zinc-200 bg-[#f8fafc]/80 backdrop-blur">
         <div className="mx-auto flex h-16 w-full max-w-[1500px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-4 lg:px-6">
           <button
             type="button"
@@ -857,7 +857,7 @@ function ResumeWorkspace({
             aria-label="简历工坊 · 回到编辑"
             className="flex shrink-0 items-center gap-2.5 text-left"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-zinc-900 font-serif text-[15px] text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-green-600 text-[15px] font-semibold text-white shadow-sm">
               简
             </span>
             <span className="hidden leading-tight sm:block">
@@ -871,19 +871,33 @@ function ResumeWorkspace({
           </button>
 
           <nav
-            className="flex shrink-0 items-center rounded-full border border-zinc-200 bg-white p-0.5"
+            className="flex shrink-0 items-center rounded-lg bg-zinc-100 p-1"
             aria-label="主功能"
           >
             <button
               type="button"
               onClick={() => setTab("edit")}
               aria-current={tab === "edit" ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition sm:min-h-0 sm:px-4 sm:py-1.5 sm:text-[12.5px] ${
+              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-2.5 text-[12px] font-medium transition-colors sm:min-h-0 sm:px-3.5 sm:py-1.5 sm:text-[12.5px] ${
                 tab === "edit"
-                  ? "bg-zinc-900 text-white"
+                  ? "bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-200/70"
                   : "text-zinc-500 hover:text-zinc-900"
               }`}
             >
+              <svg
+                viewBox="0 0 16 16"
+                className="mr-1.5 hidden h-3.5 w-3.5 sm:block"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11.6 2.4a1.2 1.2 0 0 1 1.7 1.7L6 11.4l-2.6.7.7-2.6 7.5-7.1Z"
+                  stroke="currentColor"
+                  strokeWidth="1.3"
+                  strokeLinejoin="round"
+                />
+                <path d="M3 13.6h10" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
               <span className="sm:hidden">编辑</span>
               <span className="hidden sm:inline">编辑简历</span>
             </button>
@@ -891,12 +905,21 @@ function ResumeWorkspace({
               type="button"
               onClick={() => setTab("jobs")}
               aria-current={tab === "jobs" ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition sm:min-h-0 sm:px-4 sm:py-1.5 sm:text-[12.5px] ${
+              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-2.5 text-[12px] font-medium transition-colors sm:min-h-0 sm:px-3.5 sm:py-1.5 sm:text-[12.5px] ${
                 tab === "jobs"
-                  ? "bg-zinc-900 text-white"
+                  ? "bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-200/70"
                   : "text-zinc-500 hover:text-zinc-900"
               }`}
             >
+              <svg
+                viewBox="0 0 16 16"
+                className="mr-1.5 hidden h-3.5 w-3.5 sm:block"
+                fill="none"
+                aria-hidden="true"
+              >
+                <circle cx="7.3" cy="7.3" r="4.3" stroke="currentColor" strokeWidth="1.3" />
+                <path d="m10.5 10.5 3 3" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" />
+              </svg>
               <span className="sm:hidden">推荐</span>
               <span className="hidden sm:inline">职位推荐</span>
             </button>
@@ -905,12 +928,21 @@ function ResumeWorkspace({
               onClick={() => setTab("agent")}
               aria-current={tab === "agent" ? "page" : undefined}
               data-qa="tab-agent"
-              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-full px-2.5 text-[12px] font-medium transition sm:min-h-0 sm:px-4 sm:py-1.5 sm:text-[12.5px] ${
+              className={`inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-2.5 text-[12px] font-medium transition-colors sm:min-h-0 sm:px-3.5 sm:py-1.5 sm:text-[12.5px] ${
                 tab === "agent"
-                  ? "bg-zinc-900 text-white"
+                  ? "bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-200/70"
                   : "text-zinc-500 hover:text-zinc-900"
               }`}
             >
+              <svg
+                viewBox="0 0 16 16"
+                className="mr-1.5 hidden h-3.5 w-3.5 sm:block"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M8 1.8c.4 2.9 1.8 4.3 4.7 4.7-2.9.4-4.3 1.8-4.7 4.7-.4-2.9-1.8-4.3-4.7-4.7C6.2 6.1 7.6 4.7 8 1.8Z" />
+                <path d="M12.4 10.2c.2 1.5.9 2.2 2.4 2.4-1.5.2-2.2.9-2.4 2.4-.2-1.5-.9-2.2-2.4-2.4 1.5-.2 2.2-.9 2.4-2.4Z" opacity=".7" />
+              </svg>
               <span className="sm:hidden">AI</span>
               <span className="hidden sm:inline">AI 工作台</span>
             </button>
@@ -968,16 +1000,16 @@ function ResumeWorkspace({
             <div
               role="group"
               aria-label="编辑与预览切换"
-              className="print-hide mb-4 flex rounded-xl border border-zinc-200 bg-white p-1 lg:hidden"
+              className="print-hide mb-4 flex rounded-lg bg-zinc-100 p-1 lg:hidden"
             >
               <button
                 type="button"
                 onClick={() => setMobilePane("form")}
                 aria-pressed={mobilePane === "form"}
                 aria-controls="resume-form-pane"
-                className={`flex-1 rounded-lg py-2 text-[12.5px] font-medium transition ${
+                className={`flex-1 rounded-md py-2 text-[12.5px] font-medium transition-colors ${
                   mobilePane === "form"
-                    ? "bg-zinc-900 text-white"
+                    ? "bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-200/70"
                     : "text-zinc-500"
                 }`}
               >
@@ -988,9 +1020,9 @@ function ResumeWorkspace({
                 onClick={() => setMobilePane("preview")}
                 aria-pressed={mobilePane === "preview"}
                 aria-controls="resume-preview-pane"
-                className={`flex-1 rounded-lg py-2 text-[12.5px] font-medium transition ${
+                className={`flex-1 rounded-md py-2 text-[12.5px] font-medium transition-colors ${
                   mobilePane === "preview"
-                    ? "bg-zinc-900 text-white"
+                    ? "bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-200/70"
                     : "text-zinc-500"
                 }`}
               >
@@ -1015,9 +1047,17 @@ function ResumeWorkspace({
             />
 
             {isSample ? (
-              <div className="print-hide mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/70 bg-amber-50/70 px-4 py-3">
-                <p className="text-[12.5px] text-amber-900">
-                  当前展示的是示例简历，直接在左侧修改，就会变成你自己的内容。
+              <div className="print-hide mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
+                <p className="flex items-start gap-2.5 text-[12.5px] leading-5 text-amber-900">
+                  <span
+                    aria-hidden="true"
+                    className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-amber-100 text-[11px] font-semibold text-amber-800"
+                  >
+                    i
+                  </span>
+                  <span>
+                    当前展示的是示例简历，直接在左侧修改，就会变成你自己的内容。
+                  </span>
                 </p>
                 <Button variant="outline" size="sm" onClick={handleClear}>
                   清空，开始写我的
@@ -1028,7 +1068,7 @@ function ResumeWorkspace({
             {showBackupReminder ? (
               <div
                 data-qa="backup-reminder"
-                className="print-hide mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50/80 px-4 py-3"
+                className="print-hide mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3"
               >
                 <p className="text-[12.5px] leading-6 text-sky-900">
                   简历只保存在这台浏览器里，已超过 7 天没有导出备份。建议导出一份
@@ -1048,7 +1088,7 @@ function ResumeWorkspace({
             {saveState === "error" && !isSample ? (
               <div
                 role="alert"
-                className="print-hide mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3"
+                className="print-hide mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3"
               >
                 <p className="text-[12.5px] text-red-900">
                   保存失败：浏览器存储不可用或空间已满。请立即导出 JSON
@@ -1064,7 +1104,7 @@ function ResumeWorkspace({
               <div
                 role="alert"
                 data-qa="storage-conflict"
-                className="print-hide mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3"
+                className="print-hide mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3"
               >
                 <p className="text-[12.5px] leading-6 text-amber-900">
                   另一个标签页修改了这份简历。为避免互相覆盖，本页已暂停保存。
@@ -1099,32 +1139,40 @@ function ResumeWorkspace({
                   data-qa="history-controls"
                   className="mb-3 flex items-center justify-between gap-2"
                 >
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-0.5 rounded-lg bg-zinc-100 p-1">
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
                       onClick={undo}
                       disabled={!canUndo}
                       title="撤销 (Ctrl+Z)"
                       aria-label="撤销"
-                      className="disabled:opacity-40"
+                      className="hover:bg-white/80 disabled:opacity-40"
                     >
                       ↶ 撤销
                     </Button>
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
                       onClick={redo}
                       disabled={!canRedo}
                       title="重做 (Ctrl+Shift+Z)"
                       aria-label="重做"
-                      className="disabled:opacity-40"
+                      className="hover:bg-white/80 disabled:opacity-40"
                     >
                       ↷ 重做
                     </Button>
                   </div>
-                  <span className="hidden text-[11px] text-zinc-500 sm:inline">
-                    Ctrl+Z 撤销 · Ctrl+Shift+Z 重做
+                  <span className="hidden items-center gap-1.5 text-[11px] text-zinc-500 sm:flex">
+                    <kbd className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 font-sans text-[10px] leading-none text-zinc-600">
+                      Ctrl+Z
+                    </kbd>
+                    撤销
+                    <span aria-hidden="true" className="mx-0.5 h-3 w-px bg-zinc-200" />
+                    <kbd className="rounded border border-zinc-200 bg-white px-1.5 py-0.5 font-sans text-[10px] leading-none text-zinc-600">
+                      Ctrl+Shift+Z
+                    </kbd>
+                    重做
                   </span>
                 </div>
 
@@ -1174,7 +1222,7 @@ function ResumeWorkspace({
                   mobilePane === "preview" ? "block" : "hidden"
                 } lg:block`}
               >
-                <div className="print-hide mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-zinc-200/80 bg-white p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+                <div className="print-hide mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-white p-2 shadow-[0_1px_2px_rgba(2,6,23,0.04)]">
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
                     <span className="hidden text-[11px] text-zinc-500 sm:inline">
                       模板
@@ -1182,7 +1230,7 @@ function ResumeWorkspace({
                     <div
                       role="group"
                       aria-label="简历模板"
-                      className="flex min-w-0 max-w-full items-center overflow-x-auto rounded-lg border border-zinc-200 bg-white p-0.5"
+                      className="flex min-w-0 max-w-full items-center overflow-x-auto rounded-md bg-zinc-100 p-1"
                     >
                       {TEMPLATES.map((item) => (
                         <button
@@ -1190,9 +1238,9 @@ function ResumeWorkspace({
                           type="button"
                           onClick={() => setTemplate(item.id)}
                           aria-pressed={template === item.id}
-                          className={`shrink-0 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition sm:px-3 ${
+                          className={`shrink-0 rounded-md px-2.5 py-1.5 text-[12px] font-medium transition-colors sm:px-3 ${
                             template === item.id
-                              ? "bg-zinc-100 text-zinc-900"
+                              ? "bg-white text-zinc-900 shadow-sm ring-1 ring-zinc-200/70"
                               : "text-zinc-500 hover:text-zinc-900"
                           }`}
                         >
@@ -1218,7 +1266,7 @@ function ResumeWorkspace({
                           ? "打印时显示页码，点击关闭"
                           : "打印时不显示页码，点击开启"
                       }
-                      className={`rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition ${
+                      className={`rounded-md border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors ${
                         showPageNumbers
                           ? "border-zinc-300 bg-white text-zinc-700 hover:border-zinc-400"
                           : "border-zinc-200 bg-transparent text-zinc-500 hover:text-zinc-600"
@@ -1268,7 +1316,7 @@ function ResumeWorkspace({
                   </div>
                 </div>
 
-                <div className="resume-scroll rounded-2xl border border-zinc-200/80 bg-[#eceae7] p-4 lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-112px)] lg:overflow-auto">
+                <div className="resume-scroll rounded-xl border border-zinc-200 bg-zinc-100 p-4 lg:sticky lg:top-[88px] lg:max-h-[calc(100vh-112px)] lg:overflow-auto">
                   <ResumePreview
                     resume={previewResume}
                     template={template}
@@ -1298,8 +1346,16 @@ function ResumeWorkspace({
         )}
       </main>
 
-      <footer className="print-hide mx-auto w-full max-w-[1500px] px-4 pb-8 text-[11px] text-zinc-500 lg:px-6">
-        数据仅保存在本机浏览器 · 导出 JSON 可备份或迁移 · 求职推荐基于本地岗位画像
+      <footer className="print-hide mx-auto w-full max-w-[1500px] px-4 pb-8 lg:px-6">
+        <div className="flex flex-col gap-1.5 border-t border-zinc-200/70 pt-4 text-[11px] text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
+          <span className="text-[12px] font-semibold tracking-tight text-zinc-700">
+            简历工坊
+            <span className="ml-2 font-sans text-[9.5px] tracking-[0.16em] text-zinc-400">
+              RESUME WORKSHOP
+            </span>
+          </span>
+          <span>数据仅保存在本机浏览器 · 导出 JSON 可备份或迁移 · 求职推荐基于本地岗位画像</span>
+        </div>
       </footer>
 
       {capturedJobs.length > 0 ? (
@@ -1341,7 +1397,7 @@ function ResumeWorkspace({
       {notice ? (
         <div
           role="status"
-          className={`print-hide fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full px-4 py-2 text-[12px] text-white shadow-lg ${
+          className={`print-hide fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-full border border-white/10 px-4 py-2 text-[12px] text-white shadow-xl motion-safe:animate-[fade-in_160ms_ease-out] ${
             notice.type === "error" ? "bg-red-600" : "bg-zinc-900"
           }`}
         >

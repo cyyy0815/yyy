@@ -56,21 +56,56 @@ export function AiWriterLauncher({
 
   return (
     <>
-      <div className="print-hide flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/70 bg-gradient-to-r from-blue-50/80 via-white to-white px-4 py-3">
-        <div>
-          <p className="text-[13px] font-semibold text-zinc-900">AI 帮我写</p>
-          <p className="mt-0.5 text-[11.5px] text-zinc-500">
-            生成单板块草稿，或用一段个人经历直接生成整份简历。
-          </p>
+      <div className="print-hide relative overflow-hidden rounded-xl border border-zinc-200 bg-white p-4 shadow-[0_1px_2px_rgba(2,6,23,0.04)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-12 h-36 w-36 rounded-full bg-green-50 blur-2xl"
+        />
+        <div className="relative flex items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-green-600 text-white shadow-sm"
+          >
+            <svg viewBox="0 0 20 20" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden="true">
+              <path d="M10 2.2c.5 3.6 2.2 5.3 5.8 5.8-3.6.5-5.3 2.2-5.8 5.8-.5-3.6-2.2-5.3-5.8-5.8 3.6-.5 5.3-2.2 5.8-5.8Z" />
+              <path d="M15.6 12.4c.25 1.8 1.1 2.65 2.9 2.9-1.8.25-2.65 1.1-2.9 2.9-.25-1.8-1.1-2.65-2.9-2.9 1.8-.25 2.65-1.1 2.9-2.9Z" opacity=".7" />
+            </svg>
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[13.5px] font-semibold tracking-tight text-zinc-900">
+                AI 帮我写
+              </p>
+              <span className="rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700">
+                可选 · DeepSeek
+              </span>
+            </div>
+            <p className="mt-1 text-[12px] leading-5 text-zinc-600">
+              生成单板块草稿，或根据一段经历生成整份简历。
+            </p>
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5 text-[10.5px] text-zinc-500">
+                {["单板块草稿", "整份简历", "事实核对"].map((item) => (
+                  <span
+                    key={item}
+                    className="rounded-md bg-zinc-50 px-1.5 py-0.5 ring-1 ring-zinc-200"
+                  >
+                    {item}
+                  </span>
+                ))}
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={open}
+                className="shrink-0"
+              >
+                开始生成
+                <span aria-hidden="true">→</span>
+              </Button>
+            </div>
+          </div>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={open}
-          className="border-blue-200 bg-white text-blue-700 hover:bg-blue-50"
-        >
-          开始生成
-        </Button>
       </div>
 
       {mounted ? (

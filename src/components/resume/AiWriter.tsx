@@ -835,7 +835,7 @@ export function AiWriter({
   return (
     <>
       {hideTrigger ? null : (
-        <div className="print-hide flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/70 bg-gradient-to-r from-blue-50/80 via-white to-white px-4 py-3">
+        <div className="print-hide flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 shadow-[0_1px_2px_rgba(2,6,23,0.04)]">
           <div>
             <p className="text-[13px] font-semibold text-zinc-900">AI 帮我写</p>
             <p className="mt-0.5 text-[11.5px] text-zinc-500">
@@ -846,7 +846,7 @@ export function AiWriter({
             variant="outline"
             size="sm"
             onClick={openDialog}
-            className="border-blue-200 bg-white text-blue-700 hover:bg-blue-50"
+            className="border-green-200 bg-white text-green-700 hover:bg-green-50"
           >
             开始生成
           </Button>
@@ -862,7 +862,7 @@ export function AiWriter({
           <button
             type="button"
             onClick={handleUndo}
-            className="font-medium text-blue-300 transition hover:text-blue-200"
+            className="font-medium text-green-300 transition hover:text-green-200"
           >
             撤销
           </button>

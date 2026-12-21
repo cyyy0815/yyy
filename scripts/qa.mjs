@@ -3365,7 +3365,7 @@ await pause(1300);
 const restoredTitle = await pdfNamePage.evaluate(() => document.title);
 expect(
   "打印后标题恢复",
-  restoredTitle === "简历工坊 · 简历制作与求职推荐",
+  restoredTitle === "简历工坊 · 本地 AI 简历制作与岗位匹配",
   restoredTitle,
 );
 
@@ -4957,7 +4957,7 @@ expect(
   "manifest 提供可安装信息与 192/512 图标",
   manifestResponse.ok &&
     manifest.name.includes("简历工坊") &&
-    manifest.theme_color === "#1d4ed8" &&
+    manifest.theme_color === "#15803d" &&
     manifest.icons?.some((icon) => icon.sizes === "192x192") &&
     manifest.icons?.some((icon) => icon.sizes === "512x512"),
   JSON.stringify(manifest),
@@ -5843,7 +5843,7 @@ expect(
 );
 await queuePage.close();
 
-// P4 求职 Agent：四步计划 → 本地工具执行 → 工具轨迹（无 Key 时 AI 步骤禁用）
+// P4 求职 Agent：五步计划 → 本地工具执行 → 工具轨迹（无 Key 时 AI 步骤禁用）
 const agentPage = await open({ width: 1440, height: 1000 });
 // 把 AI 状态钉成「未配置」，让计划路径稳定走本地兜底，避免 QA 依赖真实模型输出
 await agentPage.setRequestInterception(true);
@@ -5913,8 +5913,8 @@ const planState = await agentPage.evaluate(() => {
   };
 });
 expect(
-  "未配置 Key 时回退到本地四步计划",
-  planState.steps === 4 &&
+  "未配置 Key 时回退到本地五步计划",
+  planState.steps === 5 &&
     planState.aiDisabled === true &&
     planState.source.includes("本地兜底") &&
     planState.replanDisabled === true,

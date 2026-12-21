@@ -505,6 +505,429 @@ function fillProfile(profile) {
   return { ok: true, filled, missing };
 }
 
+/* ------------------------------ 自动投递 ------------------------------ */
+
+/**
+ * 半自动投递：点击投递入口 → 填写档案与打招呼语 →（可选）上传简历附件 → 提交。
+ * 只处理当前页面可见的普通表单；遇到登录、验证码、未知必填项时返回 needs_user，
+ * 不做绕过，也不会重复点击提交。
+ */
+const AUTO_APPLY_APPLY_TEXTS = [
+  /^立即沟通$/,
+  /^立即投递$/,
+  /^立即申请$/,
+  /^投递简历$/,
+  /^申请职位$/,
+  /^一键投递$/,
+  /^继续沟通$/,
+  /^我要投递$/,
+  /^立即应聘$/,
+  /^申请该职位$/,
+  /^投简历$/,
+  /^投递$/,
+  /^申请$/,
+  /^沟通$/,
+];
+const AUTO_APPLY_SUBMIT_TEXTS = [
+  /^确认投递$/,
+  /^确认申请$/,
+  /^立即投递$/,
+  /^投递简历$/,
+  /^提交申请$/,
+  /^提交简历$/,
+  /^发送简历$/,
+  /^确认提交$/,
+  /^确定投递$/,
+  /^投递$/,
+  /^提交$/,
+  /^确认$/,
+  /^发送$/,
+  /^发送消息$/,
+];
+const AUTO_APPLY_IGNORE_BUTTON_TEXTS = [
+  /取消/,
+  /关闭/,
+  /返回/,
+  /登录/,
+  /注册/,
+  /收藏/,
+  /分享/,
+  /举报/,
+];
+const AUTO_APPLY_SUCCESS_TEXTS = [
+  /投递成功/,
+  /已投递/,
+  /申请成功/,
+  /已申请/,
+  /发送成功/,
+  /沟通成功/,
+  /简历已发送/,
+  /投递完成/,
+];
+const AUTO_APPLY_BLOCK_TEXTS = [
+  /拖动滑块/,
+  /滑动验证/,
+  /安全验证/,
+  /请输入验证码/,
+  /请先登录/,
+  /登录后查看/,
+  /登录后继续/,
+  /扫码登录/,
+  /请完成验证/,
+];
+const AUTO_APPLY_GREETING_HINTS = [
+  /打招呼/,
+  /留言/,
+  /求职信/,
+  /附加说明/,
+  /自我介绍/,
+  /个人优势/,
+  /补充说明/,
+  /想对招聘者说/,
+  /沟通内容/,
+];
+
+const autoApplyDelay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function autoApplyVisible(element) {
+  if (!element) return false;
+  return element.offsetParent !== null || element.getClientRects().length > 0;
+}
+
+function autoApplyLabel(element) {
+  const text =
+    element instanceof HTMLInputElement
+      ? element.value
+      : element.innerText ||
+        element.textContent ||
+        element.getAttribute("aria-label") ||
+        element.getAttribute("title") ||
+        "";
+  return String(text).replace(/\s+/g, "").trim();
+}
+
+function autoApplyClickable(scope, patterns, exclude = []) {
+  const nodes = Array.from(
+    (scope || document).querySelectorAll(
+      'button, a, [role="button"], input[type="button"], input[type="submit"]',
+    ),
+  );
+  for (const node of nodes) {
+    if (!autoApplyVisible(node)) continue;
+    if (node.disabled || node.getAttribute("aria-disabled") === "true") continue;
+    const label = autoApplyLabel(node);
+    if (!label || label.length > 24) continue;
+    if (exclude.some((pattern) => pattern.test(label))) continue;
+    if (patterns.some((pattern) => pattern.test(label))) return node;
+  }
+  return null;
+}
+
+function autoApplyScope() {
+  const dialogs = Array.from(
+    document.querySelectorAll(
+      '[role="dialog"], dialog[open], [aria-modal="true"], [class*="dialog"], [class*="modal"], [class*="drawer"]',
+    ),
+  ).filter(autoApplyVisible);
+  return dialogs.length > 0 ? dialogs[dialogs.length - 1] : document;
+}
+
+function autoApplyBlocked() {
+  const text = String((document.body && document.body.innerText) || "").replace(
+    /\s+/g,
+    "",
+  );
+  if (AUTO_APPLY_BLOCK_TEXTS.some((pattern) => pattern.test(text))) {
+    return "页面要求登录或验证，已暂停自动投递，请在页面上处理后再试";
+  }
+  const captcha = Array.from(
+    document.querySelectorAll(
+      'iframe[src*="captcha"], [class*="captcha"], [id*="captcha"], [class*="slide-verify"]',
+    ),
+  ).some(autoApplyVisible);
+  return captcha ? "页面出现验证码，已暂停自动投递，请手动完成验证" : "";
+}
+
+/** 只把命中档案字段 / 打招呼语 / 简历附件的控件当作投递表单，避免把页头搜索框当成表单。 */
+function autoApplyRelevantFields(scope) {
+  return Array.from((scope || document).querySelectorAll("input, textarea, select")).filter(
+    (element) => {
+      if (!autoApplyVisible(element) || element.disabled || element.readOnly) return false;
+      const type = (element.getAttribute("type") || "").toLowerCase();
+      if (["hidden", "submit", "button", "checkbox", "radio", "search"].includes(type)) {
+        return false;
+      }
+      const hint = hintOf(element);
+      if (!hint) return false;
+      if (SENSITIVE_HINTS.some((pattern) => pattern.test(hint))) return false;
+      if (type === "file") {
+        return /简历|附件|resume|cv|pdf|doc/i.test(hint);
+      }
+      return (
+        PROFILE_FIELDS.some((field) =>
+          field.match.some((pattern) => pattern.test(hint)),
+        ) || AUTO_APPLY_GREETING_HINTS.some((pattern) => pattern.test(hint))
+      );
+    },
+  );
+}
+
+function autoApplyFindSubmit(scope) {
+  const matched = autoApplyClickable(
+    scope,
+    AUTO_APPLY_SUBMIT_TEXTS,
+    AUTO_APPLY_IGNORE_BUTTON_TEXTS,
+  );
+  if (matched) return matched;
+  const native = Array.from(
+    (scope || document).querySelectorAll(
+      'button[type="submit"], input[type="submit"]',
+    ),
+  ).find((element) => autoApplyVisible(element) && !element.disabled);
+  if (native) return native;
+  return scope === document
+    ? null
+    : autoApplyClickable(
+        document,
+        AUTO_APPLY_SUBMIT_TEXTS,
+        AUTO_APPLY_IGNORE_BUTTON_TEXTS,
+      );
+}
+
+function autoApplyFieldLabel(element) {
+  const wrapping = element.closest("label");
+  const label = wrapping ? wrapping.innerText.replace(/\s+/g, " ").trim() : "";
+  return String(
+    element.getAttribute("aria-label") ||
+      element.getAttribute("placeholder") ||
+      label ||
+      element.name ||
+      element.id ||
+      "必填项",
+  ).slice(0, 24);
+}
+
+function autoApplyFill(profile, task, scope) {
+  const filled = [];
+  const profileResult = fillProfile(profile || {});
+  if (profileResult && Array.isArray(profileResult.filled)) {
+    filled.push(...profileResult.filled);
+  }
+
+  const greeting = String((task && task.greeting) || "").trim();
+  if (greeting) {
+    const box = Array.from(
+      (scope || document).querySelectorAll("textarea, input"),
+    ).find((element) => {
+      if (!isFillable(element)) return false;
+      if (element.value && element.value.trim()) return false;
+      const hint = hintOf(element);
+      if (!hint || SENSITIVE_HINTS.some((pattern) => pattern.test(hint))) {
+        return false;
+      }
+      return AUTO_APPLY_GREETING_HINTS.some((pattern) => pattern.test(hint));
+    });
+    if (box) {
+      setNativeValue(box, greeting.slice(0, 800));
+      highlight(box);
+      filled.push("打招呼语");
+    }
+  }
+
+  const resumeFile = task && task.resumeFile;
+  if (resumeFile && resumeFile.base64) {
+    try {
+      const binary = atob(resumeFile.base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+      const file = new File([bytes], resumeFile.name || "resume.pdf", {
+        type: resumeFile.mime || "application/octet-stream",
+      });
+      const fileInput = Array.from(
+        document.querySelectorAll('input[type="file"]'),
+      ).find((element) => {
+        if (element.disabled) return false;
+        const hint = `${element.getAttribute("accept") || ""} ${element.name || ""} ${
+          element.id || ""
+        } ${hintOf(element)}`;
+        if (/头像|照片|photo|avatar/i.test(hint)) return false;
+        return /pdf|doc|docx|简历|resume|cv|附件/i.test(hint);
+      });
+      if (fileInput) {
+        const transfer = new DataTransfer();
+        transfer.items.add(file);
+        fileInput.files = transfer.files;
+        fileInput.dispatchEvent(new Event("input", { bubbles: true }));
+        fileInput.dispatchEvent(new Event("change", { bubbles: true }));
+        filled.push(`简历附件：${file.name}`);
+      }
+    } catch {
+      // 附件写入失败时交给必填项检查 / 人工处理
+    }
+  }
+
+  return { filled };
+}
+
+async function autoApplyChat(scope, profile, task, trace, autoSubmit) {
+  const sendButton = autoApplyClickable(
+    scope,
+    [/^发送$/, /^发送消息$/],
+    AUTO_APPLY_IGNORE_BUTTON_TEXTS,
+  );
+  if (!sendButton) return null;
+  const box = Array.from(
+    scope.querySelectorAll('textarea, [contenteditable="true"]'),
+  )
+    .filter(autoApplyVisible)
+    .pop();
+  if (!box) return null;
+  const text = String(task.greeting || profile.summary || "").trim();
+  if (!text) {
+    return {
+      status: "needs_user",
+      message: "当前是沟通页面，但没有可发送的打招呼语",
+    };
+  }
+  const hint = hintOf(box);
+  if (SENSITIVE_HINTS.some((pattern) => pattern.test(hint))) return null;
+
+  if (box instanceof HTMLTextAreaElement) {
+    setNativeValue(box, text.slice(0, 500));
+    highlight(box);
+  } else {
+    box.focus();
+    box.textContent = text.slice(0, 500);
+    box.dispatchEvent(
+      new InputEvent("input", {
+        bubbles: true,
+        inputType: "insertText",
+        data: text.slice(0, 500),
+      }),
+    );
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+    highlight(box);
+  }
+  trace.push("填写打招呼语");
+  if (!autoSubmit) {
+    return {
+      status: "needs_user",
+      message: "已填写打招呼语，未勾选自动提交，请到页面确认后手动发送",
+    };
+  }
+  sendButton.click();
+  trace.push(`点击「${autoApplyLabel(sendButton).slice(0, 20)}」发送`);
+  await autoApplyDelay(1200);
+  const blocked = autoApplyBlocked();
+  if (blocked) return { status: "needs_user", message: blocked };
+  return { status: "submitted", message: "已发送打招呼消息" };
+}
+
+async function autoApply(profile, task) {
+  const taskId = String((task && task.taskId) || "");
+  const trace = [];
+  const filled = [];
+  const result = (status, message) => ({
+    ok: status === "submitted",
+    taskId,
+    status,
+    message,
+    filled: Array.from(new Set(filled)),
+    trace,
+    url: location.href,
+  });
+  const phase = task && task.phase === "continue" ? "continue" : "start";
+  const autoSubmit = !task || task.autoSubmit !== false;
+
+  await autoApplyDelay(250);
+  let blocked = autoApplyBlocked();
+  if (blocked) return result("needs_user", blocked);
+
+  let scope = autoApplyScope();
+  let fields = autoApplyRelevantFields(scope);
+  if (fields.length === 0 && phase === "start") {
+    const applyButton =
+      autoApplyClickable(scope, AUTO_APPLY_APPLY_TEXTS, AUTO_APPLY_IGNORE_BUTTON_TEXTS) ||
+      (scope !== document
+        ? autoApplyClickable(document, AUTO_APPLY_APPLY_TEXTS, AUTO_APPLY_IGNORE_BUTTON_TEXTS)
+        : null);
+    if (applyButton) {
+      trace.push(`点击「${autoApplyLabel(applyButton).slice(0, 20)}」`);
+      applyButton.click();
+      await autoApplyDelay(1000);
+      const deadline = Date.now() + 3000;
+      while (Date.now() < deadline) {
+        scope = autoApplyScope();
+        fields = autoApplyRelevantFields(scope);
+        if (fields.length > 0 || autoApplyBlocked()) break;
+        await autoApplyDelay(200);
+      }
+    }
+  }
+
+  blocked = autoApplyBlocked();
+  if (blocked) return result("needs_user", blocked);
+  scope = autoApplyScope();
+
+  if (autoApplyRelevantFields(scope).length === 0) {
+    const chatResult = await autoApplyChat(scope, profile || {}, task || {}, trace, autoSubmit);
+    if (chatResult) return result(chatResult.status, chatResult.message);
+    return result(
+      "needs_user",
+      phase === "continue"
+        ? "投递页没有可填写的表单，可能已进入结果页或需要手动操作，请到页面确认"
+        : "没有找到投递入口或可填写的表单，请在岗位上手动投递",
+    );
+  }
+
+  const fill = autoApplyFill(profile || {}, task || {}, scope);
+  filled.push(...fill.filled);
+  const submitButton = autoApplyFindSubmit(scope);
+  if (!submitButton) {
+    return result("needs_user", "已填写表单，但没有找到提交按钮，请手动提交");
+  }
+  if (!autoSubmit) {
+    return result("needs_user", "已填写表单，未勾选自动提交，请到页面确认后手动提交");
+  }
+
+  const requiredMissing = Array.from(
+    scope.querySelectorAll("input[required], textarea[required], select[required]"),
+  )
+    .filter((element) => autoApplyVisible(element) && !element.disabled)
+    .filter((element) =>
+      element.type === "checkbox" || element.type === "radio"
+        ? !element.checked
+        : !String(element.value || "").trim(),
+    )
+    .map((element) => autoApplyFieldLabel(element));
+  if (requiredMissing.length > 0) {
+    return result(
+      "needs_user",
+      `还有必填项需要补充：${requiredMissing.slice(0, 4).join("、")}`,
+    );
+  }
+
+  submitButton.click();
+  trace.push(`点击「${autoApplyLabel(submitButton).slice(0, 20)}」提交`);
+  await autoApplyDelay(1500);
+  blocked = autoApplyBlocked();
+  if (blocked) return result("needs_user", blocked);
+  const pageText = String((document.body && document.body.innerText) || "").replace(
+    /\s+/g,
+    "",
+  );
+  if (AUTO_APPLY_SUCCESS_TEXTS.some((pattern) => pattern.test(pageText))) {
+    return result("submitted", "已投递成功");
+  }
+  const nextScope = autoApplyScope();
+  if (autoApplyRelevantFields(nextScope).length === 0 && !autoApplyFindSubmit(nextScope)) {
+    return result("submitted", "已提交，投递表单已关闭");
+  }
+  return result("needs_user", "已点击提交，但没有识别到成功提示，请到页面确认投递结果");
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (!message) return false;
 
@@ -543,6 +966,25 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       });
     }
     return false;
+  }
+
+  if (message.type === "auto-apply-ping") {
+    sendResponse({ ok: true, version: "0.3.0" });
+    return false;
+  }
+
+  if (message.type === "auto-apply") {
+    autoApply(message.profile || {}, message.task || {})
+      .then(sendResponse)
+      .catch((error) => {
+        sendResponse({
+          ok: false,
+          taskId: String((message.task && message.task.taskId) || ""),
+          status: "failed",
+          message: (error && error.message) || String(error),
+        });
+      });
+    return true;
   }
 
   return false;

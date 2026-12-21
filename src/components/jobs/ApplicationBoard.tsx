@@ -9,6 +9,7 @@ import {
   APPLICATION_STATUSES,
   applicationStatusLabel,
   createEmptyApplication,
+  safeApplicationUrl,
   sortApplications,
   type ApplicationStatus,
   type JobApplication,
@@ -22,7 +23,7 @@ const STATUS_STYLES: Record<
   wishlist: {
     dot: "bg-zinc-400",
     chip: "border-zinc-200 bg-zinc-50 text-zinc-600",
-    column: "border-zinc-200/80",
+    column: "border-zinc-200",
   },
   applied: {
     dot: "bg-blue-500",
@@ -80,7 +81,7 @@ function Card({
   return (
     <article
       data-qa="application-card"
-      className="rounded-2xl border border-zinc-200/80 bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+      className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-[0_1px_2px_rgba(2,6,23,0.04)]"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -114,6 +115,17 @@ function Card({
         <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-zinc-500">
           {application.jd}
         </p>
+      ) : null}
+
+      {application.applyUrl ? (
+        <a
+          href={application.applyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-2 inline-flex items-center gap-1 text-[11px] font-medium text-green-700 underline-offset-2 hover:underline"
+        >
+          打开岗位链接 ↗
+        </a>
       ) : null}
 
       {expanded ? (
@@ -168,7 +180,7 @@ function Card({
           onChange={(event) =>
             onStatus(event.target.value as ApplicationStatus)
           }
-          className="h-7 rounded-lg border border-zinc-200 bg-white px-1.5 text-[11px] text-zinc-600 outline-none focus:border-blue-700"
+          className="h-7 rounded-md border border-zinc-300 bg-white px-1.5 text-[11px] text-zinc-600 outline-none focus:border-green-600"
         >
           {APPLICATION_STATUSES.map((status) => (
             <option key={status.id} value={status.id}>
@@ -260,12 +272,19 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
       setFormError("至少填写公司或岗位，方便在看板里识别");
       return;
     }
+    const rawUrl = draft.applyUrl.trim();
+    const applyUrl = rawUrl ? safeApplicationUrl(rawUrl) : "";
+    if (rawUrl && !applyUrl) {
+      setFormError("岗位链接需要是以 http:// 或 https:// 开头的完整地址");
+      return;
+    }
     const now = Date.now();
     const nextApplication: JobApplication = {
       ...draft,
       id: editingId ?? draft.id,
       company,
       role,
+      applyUrl,
       createdAt: editingId ? draft.createdAt : now,
       updatedAt: now,
     };
@@ -320,7 +339,7 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
     <>
       <section
         data-qa="application-board"
-        className="scroll-mt-24 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+        className="scroll-mt-24 rounded-xl border border-zinc-200 bg-white p-6 shadow-[0_1px_2px_rgba(2,6,23,0.04)]"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -370,7 +389,7 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
             <div
               key={column.id}
               data-qa={`application-column-${column.id}`}
-              className={`rounded-2xl border bg-zinc-50/50 p-2.5 ${STATUS_STYLES[column.id].column}`}
+              className={`rounded-xl border bg-zinc-50/50 p-2.5 ${STATUS_STYLES[column.id].column}`}
             >
               <div className="flex items-center justify-between gap-2 px-1 pb-2">
                 <span className="flex items-center gap-1.5 text-[11.5px] font-medium text-zinc-700">
@@ -556,6 +575,26 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
                   }
                   maxLength={60}
                   placeholder="如 前端工程师-主简历"
+                />
+              </Field>
+
+              <Field
+                label="岗位链接 / 投递页"
+                hint="自动投递使用，选填"
+              >
+                <TextInput
+                  data-qa="application-url"
+                  type="url"
+                  inputMode="url"
+                  value={draft.applyUrl}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      applyUrl: event.target.value,
+                    }))
+                  }
+                  maxLength={1000}
+                  placeholder="https://www.zhipin.com/job_detail/..."
                 />
               </Field>
 

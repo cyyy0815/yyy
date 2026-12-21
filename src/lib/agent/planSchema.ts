@@ -5,6 +5,7 @@ const TOOL_IDS: AgentToolId[] = [
   "diagnose_gaps",
   "rewrite_summary",
   "cover_letter",
+  "auto_apply",
 ];
 
 const MAX_STEPS = 5;

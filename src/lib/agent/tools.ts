@@ -10,7 +10,7 @@ const MAX_ITEMS = 8;
  */
 export const TOOL_SPECS: Record<
   AgentToolId,
-  { title: string; requiresAi: boolean; description: string }
+  { title: string; requiresAi: boolean; description: string; needsConfirm?: boolean }
 > = {
   analyze_jd: {
     title: "解析岗位要求",
@@ -31,6 +31,13 @@ export const TOOL_SPECS: Record<
     title: "生成求职信",
     requiresAi: true,
     description: "基于简历与 JD 生成一段可直接发送的求职信",
+  },
+  auto_apply: {
+    title: "自动投递",
+    requiresAi: false,
+    needsConfirm: true,
+    description:
+      "把已确认的简历与求职信交给浏览器扩展，在岗位页点击投递入口、填表并提交（需要扩展在线）",
   },
 };
 

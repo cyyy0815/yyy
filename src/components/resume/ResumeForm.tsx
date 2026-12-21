@@ -252,8 +252,8 @@ function ExperienceSection({
             }}
             className={`rounded-xl border bg-zinc-50/40 p-4 transition ${
               draggingId === item.id
-                ? "border-blue-300 opacity-50 ring-1 ring-blue-200"
-                : "border-zinc-200/80"
+                ? "border-green-300 opacity-50 ring-1 ring-green-200"
+                : "border-zinc-200"
             }`}
           >
             <div className="mb-3 flex items-center justify-between">
@@ -417,8 +417,8 @@ function ProjectSection({ resume, onChange, onDelete }: SectionProps) {
             }}
             className={`rounded-xl border bg-zinc-50/40 p-4 transition ${
               draggingId === item.id
-                ? "border-blue-300 opacity-50 ring-1 ring-blue-200"
-                : "border-zinc-200/80"
+                ? "border-green-300 opacity-50 ring-1 ring-green-200"
+                : "border-zinc-200"
             }`}
           >
             <div className="mb-3 flex items-center justify-between">
@@ -586,8 +586,8 @@ function EducationSection({ resume, onChange, onDelete }: SectionProps) {
             }}
             className={`rounded-xl border bg-zinc-50/40 p-4 transition ${
               draggingId === item.id
-                ? "border-blue-300 opacity-50 ring-1 ring-blue-200"
-                : "border-zinc-200/80"
+                ? "border-green-300 opacity-50 ring-1 ring-green-200"
+                : "border-zinc-200"
             }`}
           >
             <div className="mb-3 flex items-center justify-between">
@@ -1018,7 +1018,7 @@ function SkillsSection({ resume, onChange }: EditorProps) {
           {grouped.map((group) => (
             <div
               key={group.title || "__ungrouped"}
-              className="rounded-xl border border-zinc-200/80 bg-zinc-50/40 p-3"
+              className="rounded-xl border border-zinc-200 bg-zinc-50/40 p-3"
             >
               <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-[11px] font-medium text-zinc-500">
@@ -1149,7 +1149,7 @@ function SkillsSection({ resume, onChange }: EditorProps) {
                 key={skill}
                 type="button"
                 onClick={() => addSkill(skill)}
-                className="rounded-full border border-dashed border-blue-200 bg-blue-50/50 px-2.5 py-1 text-[12px] text-blue-700 transition hover:border-blue-300 hover:bg-blue-50"
+                className="rounded-full border border-dashed border-green-300 bg-green-50/60 px-2.5 py-1 text-[12px] text-green-700 transition hover:border-green-400 hover:bg-green-50"
               >
                 + {skill}
               </button>

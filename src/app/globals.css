@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #faf9f7;
-  --color-ink: #18181b;
-  --color-accent: #1d4ed8;
+  /* 界面中性色与主强调色：视觉方向参考 Nuxt UI 默认主题（slate 中性 + green 主色） */
+  --color-paper: #f8fafc;
+  --color-ink: #0f172a;
+  --color-accent: #15803d;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --font-serif: Georgia, "Songti SC", "SimSun", "Noto Serif SC", serif;
@@ -23,7 +24,7 @@ body {
   background: var(--color-paper);
   background-image: radial-gradient(
     75% 42% at 88% -8%,
-    rgba(29, 78, 216, 0.07),
+    rgba(21, 128, 61, 0.07),
     transparent 70%
   );
   background-repeat: no-repeat;
@@ -34,14 +35,44 @@ body {
 }
 
 ::selection {
-  background: #dbe4ff;
-  color: #111827;
+  background: #dcfce7;
+  color: #14532d;
 }
 
 /* 首屏 SSR 覆盖层淡出，交接到编辑器 */
 @keyframes splash-out {
   to {
     opacity: 0;
+  }
+}
+
+/* 弹窗：遮罩淡入、面板轻微上移；偏好减少动态时由下方全局规则关闭 */
+@keyframes dialog-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }
 
@@ -56,7 +87,7 @@ body {
   [role="checkbox"],
   [role="radio"]
 ):focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #15803d;
   outline-offset: 2px;
 }
 
@@ -77,7 +108,7 @@ body {
   height: 10px;
 }
 .resume-scroll::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.16);
+  background: rgba(15, 23, 42, 0.18);
   border: 3px solid transparent;
   background-clip: content-box;
   border-radius: 999px;

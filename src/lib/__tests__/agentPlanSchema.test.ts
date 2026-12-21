@@ -66,6 +66,21 @@ describe("parsePlanPayload", () => {
     expect(payload?.note).toBe("已经足够");
   });
 
+  it("接受自动投递工具，并保持最后一步", () => {
+    const payload = parsePlanPayload(
+      JSON.stringify({
+        steps: [
+          { tool: "cover_letter", rationale: "写信" },
+          { tool: "auto_apply", rationale: "投递" },
+        ],
+      }),
+    );
+    expect(payload?.steps.map((step) => step.tool)).toEqual([
+      "cover_letter",
+      "auto_apply",
+    ]);
+  });
+
   it("理由与备注超长会被截断", () => {
     const payload = parsePlanPayload(
       JSON.stringify({

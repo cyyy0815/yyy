@@ -55,7 +55,7 @@ export function JdMatcher({
   return (
     <section
       data-qa="jd-matcher"
-      className="rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+      className="rounded-xl border border-zinc-200 bg-white p-6 shadow-[0_1px_2px_rgba(2,6,23,0.04)]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

@@ -268,7 +268,7 @@ export function CoverLetterWriter({
     <>
       <section
         data-qa="cover-letter"
-        className="rounded-3xl border border-blue-200/70 bg-gradient-to-r from-blue-50/70 via-white to-white p-6 shadow-[0_1px_2px_rgba(0,0,0,0.03)]"
+        className="rounded-xl border border-zinc-200 bg-white p-6 shadow-[0_1px_2px_rgba(2,6,23,0.04)]"
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -276,7 +276,7 @@ export function CoverLetterWriter({
               <h3 className="text-[14px] font-semibold tracking-tight text-zinc-900">
                 AI 求职信
               </h3>
-              <span className="rounded-full border border-blue-200 bg-white/70 px-2 py-0.5 text-[10px] text-blue-700">
+              <span className="rounded-full border border-green-200 bg-green-50 px-2 py-0.5 text-[10px] font-medium text-green-700">
                 可选 · DeepSeek
               </span>
             </div>
@@ -289,7 +289,7 @@ export function CoverLetterWriter({
             size="sm"
             data-qa="cover-letter-open"
             onClick={openDialog}
-            className="shrink-0 border-blue-200 bg-white text-blue-700 hover:bg-blue-50"
+            className="shrink-0"
           >
             生成求职信
           </Button>

@@ -240,7 +240,7 @@ export function CustomSectionsEditor({ sections, onChange, onDelete }: Props) {
                     <div
                       key={item.id}
                       data-custom-item="true"
-                      className="rounded-lg border border-zinc-200/80 bg-white p-3"
+                      className="rounded-lg border border-zinc-200 bg-white p-3"
                     >
                       <div className="mb-2 flex items-center gap-1">
                         <span className="text-[11px] font-medium text-zinc-500">

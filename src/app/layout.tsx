@@ -24,8 +24,12 @@ export const metadata: Metadata = {
   ],
   category: "productivity",
   other: {
-    // Vercel 构建时注入提交号，便于确认线上部署的是哪个版本；本地构建为 dev。
-    "build-sha": process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "dev",
+    // 任意平台部署后都可用它确认线上版本：npm run build 会读取提交号
+    // （或 BUILD_SHA），本地无 git 时为 dev。
+    "build-sha":
+      process.env.NEXT_PUBLIC_BUILD_SHA?.trim() ||
+      process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ||
+      "dev",
   },
   alternates: {
     canonical: "/",
@@ -51,7 +55,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   colorScheme: "light",
-  themeColor: "#1d4ed8",
+  themeColor: "#15803d",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -14,18 +14,22 @@ const FRONTEND_JD = `岗位职责：
 describe("buildPlan", () => {
   const resume = createSampleResume();
 
-  it("给出四步计划，顺序固定", () => {
+  it("给出五步计划，顺序固定，最后一步自动投递需确认", () => {
     const steps = buildPlan({ resume, jd: FRONTEND_JD, aiReady: true });
     expect(steps.map((step) => step.id)).toEqual([
       "analyze_jd",
       "diagnose_gaps",
       "rewrite_summary",
       "cover_letter",
+      "auto_apply",
     ]);
     expect(steps.filter((step) => step.requiresAi).map((step) => step.id)).toEqual([
       "rewrite_summary",
       "cover_letter",
     ]);
+    const autoApply = steps[steps.length - 1];
+    expect(autoApply.requiresAi).toBe(false);
+    expect(autoApply.needsConfirm).toBe(true);
   });
 
   it("理由用当前数据说话，不是套话", () => {
@@ -49,6 +53,7 @@ describe("buildPlan", () => {
     expect(steps[2].rationale).toContain("需要先配置 AI Key");
     expect(steps[3].rationale).toContain("需要先配置 AI Key");
     expect(steps[0].rationale).not.toContain("AI Key");
+    expect(steps[4].rationale).not.toContain("AI Key");
   });
 
   it("JD 太短时提示先确认能识别多少", () => {

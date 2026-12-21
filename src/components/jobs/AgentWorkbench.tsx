@@ -77,8 +77,11 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
       }),
     [resume, selected?.application.jd, aiReady],
   );
-  const localSteps = plan.filter((step) => !step.requiresAi).length;
-  const aiSteps = plan.length - localSteps;
+  const localSteps = plan.filter(
+    (step) => !step.requiresAi && !step.needsConfirm,
+  ).length;
+  const aiSteps = plan.filter((step) => step.requiresAi).length;
+  const confirmSteps = plan.filter((step) => step.needsConfirm).length;
 
   const selectJob = (id: string) => {
     setSelectedId(id);
@@ -104,15 +107,16 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] tracking-[0.18em] text-zinc-500">
+          <p className="flex items-center gap-2.5 text-[11px] tracking-[0.18em] text-zinc-500">
+            <span aria-hidden="true" className="h-px w-5 bg-zinc-400" />
             AI WORKFLOW
           </p>
-          <h1 className="mt-1 font-serif text-[30px] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[34px]">
+          <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] text-zinc-900 sm:text-[32px]">
             AI 工作台
           </h1>
           <p className="mt-2 max-w-2xl text-[13px] leading-6 text-zinc-500">
-            选一个待投岗位，Agent 会按你的简历和这段 JD 预演计划；启动后本地两步自动跑完，
-            AI 两步逐条生成、经事实核对后由你决定是否采用。
+            选一个待投岗位，Agent 会按你的简历和这段 JD 预演计划；启动后本地步骤自动跑完，
+            AI 步骤逐条生成、经事实核对后由你决定是否采用，最后由你确认「自动投递」。
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +126,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
               aiStatus === null
                 ? "bg-zinc-100 text-zinc-500"
                 : aiReady
-                  ? "bg-emerald-50 text-emerald-700"
+                  ? "bg-green-50 text-green-700"
                   : "bg-amber-50 text-amber-800"
             }`}
           >
@@ -139,7 +143,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
       </header>
 
       {queue.length === 0 ? (
-        <section className="relative overflow-hidden rounded-3xl border border-zinc-200/80 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+        <section className="relative overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-[0_1px_2px_rgba(2,6,23,0.04)]">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_70%_at_100%_0%,rgba(29,78,216,0.08),transparent_65%)]"
@@ -149,7 +153,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
               <p className="text-[11px] font-medium tracking-[0.18em] text-zinc-500">
                 从这里开始
               </p>
-              <h2 className="mt-2 font-serif text-[26px] font-semibold leading-tight tracking-tight text-zinc-900 sm:text-[30px]">
+              <h2 className="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.01em] text-zinc-900 sm:text-[28px]">
                 还没有待投岗位
               </h2>
               <p className="mt-3 max-w-md text-[13px] leading-6 text-zinc-500">
@@ -195,9 +199,9 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
               ].map((item) => (
                 <li
                   key={item.step}
-                  className="flex items-start gap-3.5 rounded-2xl border border-zinc-200/80 bg-white/85 px-4 py-3.5"
+                  className="flex items-start gap-3.5 rounded-xl border border-zinc-200 bg-white/85 px-4 py-3.5"
                 >
-                  <span className="font-serif text-[19px] leading-none tabular-nums text-blue-700">
+                  <span className="text-[15px] font-semibold leading-none tabular-nums text-green-700">
                     {item.step}
                   </span>
                   <span className="min-w-0">
@@ -215,7 +219,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
         </section>
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <section className="rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <section className="rounded-xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(2,6,23,0.04)]">
             <div className="flex items-center justify-between gap-2">
               <h2 className="text-[14px] font-semibold text-zinc-900">
                 选择目标岗位
@@ -253,7 +257,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
                         <span
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[13px] font-semibold ${
                             item.analysis.score >= 75
-                              ? "bg-emerald-50 text-emerald-700"
+                              ? "bg-green-50 text-green-700"
                               : item.analysis.score >= 40
                                 ? "bg-blue-50 text-blue-700"
                                 : "bg-amber-50 text-amber-700"
@@ -268,7 +272,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
                               {item.application.role || "未填写岗位"}
                             </span>
                             {active ? (
-                              <span className="shrink-0 rounded-full bg-zinc-900 px-1.5 py-0.5 text-[10px] text-white">
+                              <span className="shrink-0 rounded-full bg-green-700 px-1.5 py-0.5 text-[10px] text-white">
                                 已选
                               </span>
                             ) : null}
@@ -318,7 +322,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
 
           <aside
             ref={workflowRef}
-            className="scroll-mt-24 rounded-3xl border border-zinc-200/80 bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] lg:sticky lg:top-[88px]"
+            className="scroll-mt-24 rounded-xl border border-zinc-200 bg-white p-5 shadow-[0_1px_2px_rgba(2,6,23,0.04)] lg:sticky lg:top-[88px]"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -345,9 +349,9 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
                 <li key={step.id} className="flex gap-2.5">
                   <span
                     className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-medium ${
-                      step.requiresAi && !aiReady
+                      (step.requiresAi && !aiReady) || step.needsConfirm
                         ? "bg-amber-100 text-amber-800"
-                        : "bg-zinc-900 text-white"
+                        : "bg-green-700 text-white"
                     }`}
                   >
                     {index + 1}
@@ -359,16 +363,20 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
                         className={`rounded-full px-1.5 py-0.5 text-[10px] font-normal ${
                           step.requiresAi
                             ? aiReady
-                              ? "bg-blue-50 text-blue-700"
+                              ? "bg-green-50 text-green-700"
                               : "bg-amber-50 text-amber-800"
-                            : "bg-zinc-100 text-zinc-600"
+                            : step.needsConfirm
+                              ? "bg-amber-50 text-amber-800"
+                              : "bg-zinc-100 text-zinc-600"
                         }`}
                       >
                         {step.requiresAi
                           ? aiReady
                             ? "AI"
                             : "需配置 Key"
-                          : "本地"}
+                          : step.needsConfirm
+                            ? "需确认"
+                            : "本地"}
                       </span>
                     </p>
                     <p className="mt-0.5 line-clamp-2 text-[11px] leading-5 text-zinc-500">
@@ -395,8 +403,12 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
             </Button>
             <p className="mt-2 text-center text-[11px] leading-5 text-zinc-500">
               {aiReady
-                ? `本地 ${localSteps} 步自动执行，AI ${aiSteps} 步逐条确认后再采用`
-                : `本地 ${localSteps} 步自动执行；配置 AI Key 后可解锁改写与求职信`}
+                ? `本地 ${localSteps} 步自动执行，AI ${aiSteps} 步逐条确认后再采用${
+                    confirmSteps > 0 ? `，自动投递 ${confirmSteps} 步需你确认` : ""
+                  }`
+                : `本地 ${localSteps} 步自动执行；配置 AI Key 后可解锁改写与求职信${
+                    confirmSteps > 0 ? "；自动投递需你确认" : ""
+                  }`}
             </p>
             <p className="mt-3 rounded-xl bg-zinc-50 px-3 py-2 text-[10.5px] leading-5 text-zinc-500">
               计划会随岗位与简历变化；模型规划会过工具白名单，失败时自动回退本地计划。
@@ -414,6 +426,7 @@ export function AgentWorkbench({ resume, onChange, onGoJobs, onLoadDemo }: Props
             company: agentApp.company,
             role: agentApp.role,
             jd: agentApp.jd,
+            applicationId: agentApp.id,
           }}
           autoStart
           onClose={() => setAgentId(null)}

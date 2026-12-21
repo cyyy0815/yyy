@@ -7,7 +7,7 @@ export default function NotFound() {
         <p className="text-[11px] font-medium tracking-[0.18em] text-zinc-500">
           404 NOT FOUND
         </p>
-        <h1 className="mt-3 font-serif text-[26px] font-semibold leading-tight tracking-tight text-zinc-900">
+        <h1 className="mt-3 text-[24px] font-semibold leading-tight tracking-[-0.01em] text-zinc-900">
           页面不存在
         </h1>
         <p className="mx-auto mt-2 max-w-sm text-[13px] leading-6 text-zinc-500">

@@ -1,11 +1,12 @@
 import type { Resume } from "@/lib/types";
 
-/** Agent 能调用的工具。前三步是本地计算，后两步才需要模型。 */
+/** Agent 能调用的工具。前两步是本地计算，中间两步需要模型，最后一步是需确认的自动投递。 */
 export type AgentToolId =
   | "analyze_jd"
   | "diagnose_gaps"
   | "rewrite_summary"
-  | "cover_letter";
+  | "cover_letter"
+  | "auto_apply";
 
 export type AgentStepStatus =
   | "pending"
@@ -20,6 +21,8 @@ export type AgentStep = {
   /** 为什么这一步值得做——用当前数据算出来的，不是套话。 */
   rationale: string;
   requiresAi: boolean;
+  /** 有副作用的工具（自动投递）：即使不依赖模型，也不随「自动执行本地步骤」一起跑，需用户单独确认。 */
+  needsConfirm?: boolean;
 };
 
 /** 单个工具的结构化结果。detail 面向用户，可多行。 */
@@ -67,4 +70,3 @@ export type PlanRequest = {
   observations: string[];
   instruction: string;
 };
-

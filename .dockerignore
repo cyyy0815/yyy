@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+.tools
+.screenshots
+docs
+pptwork
+提交材料
+*.pptx
+*.zip
+.env*
+!.env.example
+tsconfig.tsbuildinfo

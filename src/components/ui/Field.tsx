@@ -9,7 +9,7 @@ import {
 } from "react";
 
 const inputBase =
-  "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-[13px] text-zinc-900 transition placeholder:text-zinc-500 focus:border-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-700/10";
+  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-[13px] text-zinc-900 shadow-[0_1px_2px_rgba(2,6,23,0.04)] transition-colors placeholder:text-zinc-400 hover:border-zinc-400 focus:border-green-600 focus:outline-none focus:ring-4 focus:ring-green-600/10 aria-invalid:border-red-500 aria-invalid:focus:ring-red-500/10";
 
 export function Field({
   label,
@@ -39,7 +39,7 @@ export function Field({
   return (
     <label className={`block ${className}`}>
       <span className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-[12px] font-medium text-zinc-600">{label}</span>
+        <span className="text-[12px] font-medium text-zinc-700">{label}</span>
         {hint ? <span className="text-[11px] text-zinc-500">{hint}</span> : null}
       </span>
       {control}

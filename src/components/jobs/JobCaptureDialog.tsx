@@ -104,6 +104,7 @@ export function JobCaptureDialog({
       company: job.company,
       role: job.role,
       city: job.city,
+      applyUrl: job.url || "",
       jd: job.jdPreview,
       note: job.url ? `来源：${job.url}` : "",
     }));
