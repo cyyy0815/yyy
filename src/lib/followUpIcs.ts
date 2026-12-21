@@ -138,6 +138,12 @@ export function buildFollowUpIcs(
       `DTEND;VALUE=DATE:${nextDate(date)}`,
       `SUMMARY:${escapeIcsText(eventSummary(application))}`,
       `DESCRIPTION:${escapeIcsText(eventDescription(application))}`,
+      "BEGIN:VALARM",
+      // 全天事件的 DTSTART 是当天 0 点：PT9H 即在当天上午 9 点提醒。
+      "TRIGGER:PT9H",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:跟进投递提醒",
+      "END:VALARM",
       "END:VEVENT",
     );
   }

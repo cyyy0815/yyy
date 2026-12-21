@@ -1457,14 +1457,15 @@ docs/eval-report.md             ✅ 生成物（随仓库提交，便于评审�
 - **性能**：八套简历模板拆分为 `template-parts/` 并按需加载，空闲时预取其余模板；`ResumePreview` 观察外框高度重算页数；Service Worker runtime 缓存上限 80 条
 - **投递看板**：下一步日期到期 / 逾期高亮与汇总提醒；Agent 状态与结果区域补充 `aria-live`
 - **离线评测**：新增技能同义词归一（JS / TS / K8s / Golang / Postgres / SpringBoot）与英文事实核对指标，重新生成 `docs/eval-report.md`
-- **限流**：AI 接口按接口名（generate / full / plan / probe）分桶限流，互不挤占额度
+- **限流**：AI 接口按接口名（generate / full / plan / probe）分桶限流，互不挤占额度；支持可选 Upstash Redis REST 共享计数（`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`，未配置或失败回退内存）
+- **跟进体验**：投递编辑提供「明天 / 3 天后 / 1 周后」快捷日期与清除；跟进日历事件带当天 9 点 VALARM 提醒
 - **交互**：原生 `window.confirm` / `window.prompt` 全部替换为统一 `ConfirmDialog`（`useConfirm` / `usePrompt`），覆盖 AppShell、投递看板、待投清单与技能分组；`qa.mjs` 同步改为操作统一弹窗
 - **拆分**：`JobAgentPanel` 的自动投递状态机抽到 `useAutoApply`，界面抽到 `AutoApplyStepContent`（1209 → 773 行）；补 ApplicationBoard / JobQueuePanel 组件测试
 - **工程**：ESLint 忽略 `.tools`、`.app-runtime` 等本地产物目录；新增 Dependabot 配置；`mock-deepseek` 支持 `MOCK_FAIL=length`；接入 @vitest/coverage-v8 并设覆盖率门槛（语句 70% / 分支 62% / 函数 74% / 行 74%，CI 运行覆盖率）；AppShell 抽离标签页 / 模板 / 页码 / 提示条 hooks 到 `useWorkspacePreferences`；投递看板支持把下一步日期导出为 iCalendar（.ics）；文档与测试数对齐
 
 ### 验证
 
-- 单测：46 文件 / 382 用例（新增 JobAgentPanel 组件测试 5、模板按需加载 8、流式路由 4、AI HTTP 工具 10、工作区偏好 hooks 7、跟进提醒 3、跟进日历导出 7、ConfirmDialog 4、ApplicationBoard 5、JobQueuePanel 2、截断 2、评测 2 等）；覆盖率 语句 73.9% / 分支 64.5% / 函数 76.2% / 行 76.7%
+- 单测：46 文件 / 385 用例（新增 JobAgentPanel 组件测试 5、模板按需加载 8、流式路由 4、AI HTTP 工具 12、工作区偏好 hooks 7、跟进提醒 3、跟进日历导出 7、ConfirmDialog 4、ApplicationBoard 6、JobQueuePanel 2、截断 2、评测 2 等）；覆盖率 语句 74.2% / 分支 65.0% / 函数 76.9% / 行 77.0%
 - `tsc --noEmit`、`npm run lint`（0 error）、`npm run build`（Next 16.5.3）通过
 - `npm run test:extension` 5 / 5；`npm run test:agent-apply` 全部 PASS；完整 `npm run qa` 243 项全部通过
 - mock `MOCK_FAIL=length` 实测 `/api/ai/generate` 与 `/api/ai/full` 返回截断错误；浏览器实测 8 套模板切换与看板跟进提醒正常

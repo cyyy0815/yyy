@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (!takeRateLimit(clientIp(request), "probe")) {
+  if (!(await takeRateLimit(clientIp(request), "probe"))) {
     return jsonError(429, "rate_limited", "请求过于频繁，请稍后再试");
   }
 

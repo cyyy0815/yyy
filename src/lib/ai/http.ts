@@ -57,8 +57,26 @@ function pruneRateBuckets(now: number): void {
 /**
  * 按 IP 限流。`scope` 用于区分接口（generate / full / plan / probe），
  * 各自独立计数，避免规划 + 改写 + 求职信几分钟内互相挤占同一个额度。
+ *
+ * 配置了 Upstash Redis REST（`UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`）时
+ * 走共享计数，多实例 / Serverless 部署也能一致限流；未配置或请求失败时回退到进程内存。
  */
-export function takeRateLimit(ip: string, scope = "default"): boolean {
+export async function takeRateLimit(
+  ip: string,
+  scope = "default",
+): Promise<boolean> {
+  const shared = sharedRateLimitConfig();
+  if (shared) {
+    try {
+      return await takeSharedRateLimit(ip, scope, shared);
+    } catch {
+      // 共享存储暂时不可用时退回内存限流，不让 AI 接口整体不可用。
+    }
+  }
+  return takeMemoryRateLimit(ip, scope);
+}
+
+function takeMemoryRateLimit(ip: string, scope: string): boolean {
   const now = Date.now();
   pruneRateBuckets(now);
 
@@ -74,6 +92,40 @@ export function takeRateLimit(ip: string, scope = "default"): boolean {
 
   bucket.count += 1;
   return true;
+}
+
+type SharedRateLimitConfig = { url: string; token: string };
+
+function sharedRateLimitConfig(): SharedRateLimitConfig | null {
+  const url = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, "");
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  return url && token ? { url, token } : null;
+}
+
+async function takeSharedRateLimit(
+  ip: string,
+  scope: string,
+  config: SharedRateLimitConfig,
+): Promise<boolean> {
+  const key = `resume-workshop:ratelimit:${scope}:${ip}`;
+  const response = await fetch(`${config.url}/pipeline`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${config.token}`,
+      "Content-Type": "application/json",
+    },
+    // INCR 计数 + 首次设置过期（NX），与内存实现同样 10 分钟窗口。
+    body: JSON.stringify([
+      ["INCR", key],
+      ["EXPIRE", key, String(RATE_LIMIT_WINDOW_MS / 1000), "NX"],
+    ]),
+    signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) throw new Error(`upstash ${response.status}`);
+  const data = (await response.json()) as Array<{ result?: unknown }>;
+  const count = Number(data?.[0]?.result);
+  if (!Number.isFinite(count)) throw new Error("invalid upstash response");
+  return count <= RATE_LIMIT_MAX;
 }
 
 /**

@@ -9,6 +9,10 @@ import {
   takeRateLimit,
 } from "../ai/http";
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 function nextRequest(
   url: string,
   init: ConstructorParameters<typeof NextRequest>[1] = {},
@@ -81,13 +85,55 @@ describe("isSameOriginRequest", () => {
 });
 
 describe("takeRateLimit", () => {
-  it("同一 scope 超过 10 次后被限制，不同 scope 互不影响", () => {
+  it("同一 scope 超过 10 次后被限制，不同 scope 互不影响", async () => {
     const ip = `10.0.0.${Math.floor(Math.random() * 250) + 1}`;
     for (let index = 0; index < 10; index += 1) {
-      expect(takeRateLimit(ip, "generate")).toBe(true);
+      expect(await takeRateLimit(ip, "generate")).toBe(true);
     }
-    expect(takeRateLimit(ip, "generate")).toBe(false);
-    expect(takeRateLimit(ip, "plan")).toBe(true);
+    expect(await takeRateLimit(ip, "generate")).toBe(false);
+    expect(await takeRateLimit(ip, "plan")).toBe(true);
+  });
+
+  it("配置 Upstash 时走共享计数 /pipeline", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.com/");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token-1");
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => [{ result: 1 }, { result: 1 }],
+      } as Response);
+
+    expect(await takeRateLimit("8.8.8.8", "generate")).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("https://redis.example.com/pipeline");
+    expect(init?.method).toBe("POST");
+    expect((init?.headers as Record<string, string>).Authorization).toBe(
+      "Bearer token-1",
+    );
+    const body = JSON.parse(String(init?.body));
+    expect(body).toEqual([
+      ["INCR", "resume-workshop:ratelimit:generate:8.8.8.8"],
+      ["EXPIRE", "resume-workshop:ratelimit:generate:8.8.8.8", "600", "NX"],
+    ]);
+
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      json: async () => [{ result: 11 }, { result: 0 }],
+    } as Response);
+    expect(await takeRateLimit("8.8.8.8", "generate")).toBe(false);
+  });
+
+  it("共享存储失败时回退到内存限流", async () => {
+    vi.stubEnv("UPSTASH_REDIS_REST_URL", "https://redis.example.com");
+    vi.stubEnv("UPSTASH_REDIS_REST_TOKEN", "token-1");
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network"));
+
+    const ip = "10.9.9.9";
+    for (let index = 0; index < 10; index += 1) {
+      expect(await takeRateLimit(ip, "full")).toBe(true);
+    }
+    expect(await takeRateLimit(ip, "full")).toBe(false);
   });
 });
 

@@ -116,6 +116,30 @@ describe("ApplicationBoard", () => {
     ).toBe(true);
   });
 
+  it("新建投递时可用快捷按钮填写 / 清除下一步日期", async () => {
+    render(<ApplicationBoard resumeTitle="主简历" />);
+
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-qa="application-create"]') as HTMLButtonElement,
+    );
+    await screen.findByRole("dialog");
+
+    const input = document.querySelector<HTMLInputElement>(
+      '[data-qa="application-next-action"]',
+    );
+    expect(input?.value).toBe("");
+
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-qa="application-next-action-3"]') as HTMLButtonElement,
+    );
+    expect(input?.value).toBe(daysFromToday(3));
+
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-qa="application-next-action-clear"]') as HTMLButtonElement,
+    );
+    expect(input?.value).toBe("");
+  });
+
   it("展开详情显示备注、最近自动投递与 JD", () => {
     seed([application()]);
     render(<ApplicationBoard resumeTitle="主简历" />);

@@ -76,6 +76,10 @@ describe("buildFollowUpIcs", () => {
     expect(content.indexOf("UID:resume-workshop-a@local")).toBeLessThan(
       content.indexOf("UID:resume-workshop-b@local"),
     );
+    // 每个事件带当天上午 9 点的提醒
+    expect(content).toContain(
+      "BEGIN:VALARM\r\nTRIGGER:PT9H\r\nACTION:DISPLAY\r\nDESCRIPTION:跟进投递提醒\r\nEND:VALARM\r\nEND:VEVENT",
+    );
     // 没有孤立 LF
     expect(content.replace(/\r\n/g, "")).not.toContain("\n");
     expect(content).not.toContain("resume-workshop-c@local");

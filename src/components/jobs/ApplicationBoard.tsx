@@ -51,6 +51,18 @@ const STATUS_STYLES: Record<
   },
 };
 
+function localDateAfter(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return localDateStamp(date);
+}
+
+const FOLLOW_UP_SHORTCUTS = [
+  { label: "明天", days: 1 },
+  { label: "3 天后", days: 3 },
+  { label: "1 周后", days: 7 },
+] as const;
+
 function applicationLabel(application: JobApplication): string {
   return (
     [application.company, application.role].filter(Boolean).join(" · ") ||
@@ -637,7 +649,7 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
                     }
                   />
                 </Field>
-                <Field label="下一步日期" hint="选填，用于跟进">
+                <Field label="下一步日期" hint="选填，用于跟进提醒与日历导出">
                   <TextInput
                     type="date"
                     data-qa="application-next-action"
@@ -649,6 +661,36 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
                       }))
                     }
                   />
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    {FOLLOW_UP_SHORTCUTS.map((option) => (
+                      <button
+                        key={option.days}
+                        type="button"
+                        data-qa={`application-next-action-${option.days}`}
+                        onClick={() =>
+                          setDraft((current) => ({
+                            ...current,
+                            nextActionAt: localDateAfter(option.days),
+                          }))
+                        }
+                        className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] text-zinc-600 transition hover:border-green-300 hover:bg-green-50 hover:text-green-700"
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                    {draft.nextActionAt ? (
+                      <button
+                        type="button"
+                        data-qa="application-next-action-clear"
+                        onClick={() =>
+                          setDraft((current) => ({ ...current, nextActionAt: "" }))
+                        }
+                        className="rounded-full border border-zinc-200 bg-white px-2 py-0.5 text-[10.5px] text-zinc-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                      >
+                        清除
+                      </button>
+                    ) : null}
+                  </div>
                 </Field>
               </div>
 

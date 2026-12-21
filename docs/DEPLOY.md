@@ -13,6 +13,7 @@ AI 路由需要 Node.js 运行时，因此**不能用纯静态导出**（GitHub 
 | `DEEPSEEK_BASE_URL` | 否 | 默认官方接口地址 |
 | `NEXT_PUBLIC_SITE_URL` | 否 | 公网地址，用于 canonical / sitemap / OG 分享图；在**构建时**生效 |
 | `TRUSTED_PROXY_HOPS` | 否 | 取自 `X-Forwarded-For` 右侧的可信代理层数，默认 `1`；`CDN + Nginx` 两层填 `2` |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | 否 | 配置后 AI 接口限流走 Upstash Redis REST 共享计数，多实例 / Serverless 一致；不配置或请求失败时回退到单进程内存限流 |
 
 `npm run build` 会把构建号写进页面 `<meta name="build-sha">`：
 
@@ -69,7 +70,7 @@ location / {
   多层代理时用 `TRUSTED_PROXY_HOPS` 调整（例如 CDN + nginx 填 2）
 - AI 接口有同源校验：`Origin` / `Host` 不一致会返回 403，所以别把页面挂在域名 A、
   却让接口走域名 B
-- 限流是**单进程内存**实现：多实例部署时每个实例各自计数，演示场景够用，生产要换 Redis
+- 限流默认是**单进程内存**实现：多实例部署时每个实例各自计数；配置 `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` 后改用 Upstash Redis REST 共享计数（每个接口、每个 IP 10 次 / 10 分钟）
 
 也可以直接用构建产物启动（不依赖 `next start`）：
 

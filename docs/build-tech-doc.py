@@ -486,7 +486,7 @@ body("服务端处理链路（所有 AI 接口一致）：", indent=True)
 numbered("同源校验：检查 Sec-Fetch-Site / Origin 与 Host，跨站调用直接 403。")
 numbered("限额读取：边读边计数，超过 64KB 立即中断，避免大包拖垮进程。")
 numbered("参数校验：板块、语气、语言、字段长度逐项校验，非法值返回 400。")
-numbered("限流：按可信客户端 IP 计数（取 X-Forwarded-For 最右一跳），桶数量上限一万并回收。")
+numbered("限流：按可信客户端 IP 与接口分桶计数（取 X-Forwarded-For 最右一跳），内存实现桶数量上限一万并回收；配置 Upstash Redis REST 后改为共享计数，失败回退内存。")
 numbered("转发与回传：以 SSE 逐块回传，错误统一映射为可读文案，前端按 code 展示。")
 
 heading("4.3  提示词与上下文设计", level=2)
@@ -629,7 +629,7 @@ heading("6.1  测试分层", level=2)
 table(
     ["层次", "规模", "覆盖内容"],
     [
-        ["单元测试（Vitest）", "382 个用例 / 46 个文件", "存储归一化、匹配与分组、JD 解析、提示词、SSE 截断与流式路由、模板按需加载、自动投递确认与轨迹、事实核对、同义词与英文核对、Agent 计划与工具、采集书签、评测"],
+        ["单元测试（Vitest）", "385 个用例 / 46 个文件", "存储归一化、匹配与分组、JD 解析、提示词、SSE 截断与流式路由、模板按需加载、自动投递确认与轨迹、事实核对、同义词与英文核对、Agent 计划与工具、采集书签、评测"],
         ["组件测试（jsdom）", "并入上项", "弹窗焦点与可访问性、板块布局、表单交互"],
         ["端到端（Puppeteer）", "完整 QA", "打印与 PDF 页数、多标签页、待投清单、Agent、采集书签、离线缓存"],
         ["真实站点验证", "3 个平台", "智联 / BOSS / 猎聘验证详情页抓取；BOSS 列表页验证薪资解码"],
@@ -670,7 +670,7 @@ heading("6.4  部署", level=2)
 body(
     "推荐 Vercel：仅需配置 DEEPSEEK_API_KEY，其余零配置。自有服务器用 Node + nginx，"
     "注意三点：保留 Host（同源校验依赖它）、关闭代理缓冲（SSE 流式）、"
-    "多层代理时用 TRUSTED_PROXY_HOPS 指定可信跳数。限流是单进程内存实现，多实例部署需替换为共享存储。"
+    "多层代理时用 TRUSTED_PROXY_HOPS 指定可信跳数。限流默认单进程内存实现；配置 UPSTASH_REDIS_REST_URL / TOKEN 后使用 Upstash Redis REST 共享计数，多实例部署一致，共享存储失败时回退内存。"
 )
 
 heading("6.5  性能与加载体验", level=2)
@@ -717,7 +717,7 @@ heading("7.3  局限", level=2)
 bullet("评测样本规模小且部分由画像生成，存在循环性，结论用于回归而非绝对性能宣称。")
 bullet("事实核对只做字面比对，同义改写、跨语言表达可能漏报，也不判断内容是否真实。")
 bullet("采集书签依赖招聘网站页面结构与字体映射；平台改版后需要按真实 DOM 修正选择器或解码规则，未登录场景下部分站点无法验证。")
-bullet("限流为单进程内存实现，多实例部署时需替换。")
+bullet("限流默认单进程内存实现；多实例部署需配置 Upstash Redis REST 共享计数（已提供可选适配，未配置时回退内存）。")
 bullet("自动投递依赖招聘网站 DOM 与按钮文案，平台改版时可能暂停在需要人工处理的步骤；不会绕过登录与验证码。")
 
 heading("7.4  展望", level=2)
@@ -761,6 +761,7 @@ table(
         ["DEEPSEEK_MODEL", "模型名，默认 deepseek-flash"],
         ["DEEPSEEK_BASE_URL", "接口地址，默认官方地址"],
         ["TRUSTED_PROXY_HOPS", "可信代理跳数，默认 1"],
+        ["UPSTASH_REDIS_REST_URL / TOKEN", "可选，多实例共享限流计数；未配置回退内存"],
         ["npm run dev / build / start", "开发、构建、生产启动"],
         ["npm test / qa / eval", "单测、端到端回归、离线评测"],
         ["npm run pack:extension", "打包旧版 Chrome 扩展（兼容保留）"],
