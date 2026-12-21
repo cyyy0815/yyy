@@ -54,14 +54,19 @@ function pruneRateBuckets(now: number): void {
   }
 }
 
-export function takeRateLimit(ip: string): boolean {
+/**
+ * 按 IP 限流。`scope` 用于区分接口（generate / full / plan / probe），
+ * 各自独立计数，避免规划 + 改写 + 求职信几分钟内互相挤占同一个额度。
+ */
+export function takeRateLimit(ip: string, scope = "default"): boolean {
   const now = Date.now();
   pruneRateBuckets(now);
 
-  const bucket = rateBuckets.get(ip);
+  const key = `${scope}:${ip}`;
+  const bucket = rateBuckets.get(key);
 
   if (!bucket || now >= bucket.resetAt) {
-    rateBuckets.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    rateBuckets.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
     return true;
   }
 

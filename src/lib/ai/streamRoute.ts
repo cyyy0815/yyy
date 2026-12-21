@@ -79,7 +79,7 @@ export async function handleAiStream<T>(
     throw error;
   }
 
-  if (!takeRateLimit(clientIp(request))) {
+  if (!takeRateLimit(clientIp(request), config.tag)) {
     return jsonError(429, "rate_limited", "请求过于频繁，请稍后再试");
   }
 
