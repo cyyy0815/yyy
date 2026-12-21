@@ -383,6 +383,31 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message?.type === "get-app-status") {
+    (async () => {
+      const appUrl = await getAppUrl();
+      let appTabOpen = false;
+      try {
+        appTabOpen = Boolean(await findAppTab(appUrl));
+      } catch {
+        appTabOpen = false;
+      }
+      let permissionGranted = true;
+      if (chrome.permissions && !isStaticAppOrigin(appUrl)) {
+        const pattern = appOriginPattern(appUrl);
+        try {
+          permissionGranted = pattern
+            ? await chrome.permissions.contains({ origins: [pattern] })
+            : false;
+        } catch {
+          permissionGranted = false;
+        }
+      }
+      return { ok: true, appUrl, appTabOpen, permissionGranted };
+    })().then(sendResponse);
+    return true;
+  }
+
   if (message?.type === "set-app-url") {
     const url = typeof message.url === "string" ? message.url.trim() : "";
     const next = url || DEFAULT_APP_URL;

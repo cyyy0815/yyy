@@ -16,6 +16,34 @@ function setResult(text, tone = "") {
   node.dataset.tone = tone;
 }
 
+async function refreshAppStatus() {
+  const node = $("appStatus");
+  if (!node) return;
+  let info = null;
+  try {
+    info = await chrome.runtime.sendMessage({ type: "get-app-status" });
+  } catch {
+    info = null;
+  }
+  if (!info || !info.ok) {
+    node.textContent = "无法检查应用页面状态";
+    node.dataset.tone = "";
+    return;
+  }
+  if (!info.permissionGranted) {
+    node.textContent = "尚未授权访问当前应用地址：点「保存」并按提示授权";
+    node.dataset.tone = "error";
+    return;
+  }
+  if (info.appTabOpen) {
+    node.textContent = `简历工坊页面已打开：${info.appUrl}`;
+    node.dataset.tone = "ok";
+  } else {
+    node.textContent = `简历工坊页面未打开（${info.appUrl}），发送岗位时会自动打开`;
+    node.dataset.tone = "";
+  }
+}
+
 async function activeTab() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab;
@@ -227,10 +255,12 @@ document.getElementById("saveUrl").addEventListener("click", async () => {
   const saved = await chrome.runtime.sendMessage({ type: "get-app-url" });
   $("appUrl").value = saved || url || "http://localhost:3000";
   setResult("应用地址已保存，刷新简历工坊页面后生效", "ok");
+  await refreshAppStatus();
 });
 
 (async () => {
   const appUrl = await chrome.runtime.sendMessage({ type: "get-app-url" });
   $("appUrl").value = appUrl;
+  await refreshAppStatus();
   await scan();
 })();
