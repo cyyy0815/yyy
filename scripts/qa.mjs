@@ -30,6 +30,56 @@ mkdirSync(OUT, { recursive: true });
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** 统一确认弹窗的交互辅助（替代原生 window.confirm）。 */
+async function waitConfirmDialog(page) {
+  await page.waitForSelector('[data-qa="confirm-dialog"]', { timeout: 5000 });
+  return page.evaluate(
+    () => document.querySelector('[data-qa="confirm-dialog"]')?.textContent ?? "",
+  );
+}
+
+async function acceptConfirm(page) {
+  const message = await waitConfirmDialog(page);
+  await page.click('[data-qa="confirm-ok"]');
+  await page.waitForFunction(
+    () => !document.querySelector('[data-qa="confirm-dialog"]'),
+    { timeout: 5000 },
+  );
+  return message;
+}
+
+async function dismissConfirm(page) {
+  const message = await waitConfirmDialog(page);
+  await page.click('[data-qa="confirm-cancel"]');
+  await page.waitForFunction(
+    () => !document.querySelector('[data-qa="confirm-dialog"]'),
+    { timeout: 5000 },
+  );
+  return message;
+}
+
+/** 统一输入弹窗（替代原生 window.prompt）。 */
+async function answerPrompt(page, value) {
+  await page.waitForSelector('[data-qa="prompt-dialog"]', { timeout: 5000 });
+  const message = await page.evaluate(
+    () => document.querySelector('[data-qa="prompt-dialog"]')?.textContent ?? "",
+  );
+  await page.evaluate((next) => {
+    const input = document.querySelector('[data-qa="prompt-input"]');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(
+      input,
+      next,
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  }, value);
+  await page.click('[data-qa="prompt-ok"]');
+  await page.waitForFunction(
+    () => !document.querySelector('[data-qa="prompt-dialog"]'),
+    { timeout: 5000 },
+  );
+  return message;
+}
+
 function expect(label, condition, detail = "") {
   if (condition) {
     console.log(`qa-check: ${label} ok`);
@@ -1389,15 +1439,12 @@ const readName = () =>
   });
 
 let sampleDialog = "";
-safetyPage.once("dialog", async (dialog) => {
-  sampleDialog = dialog.message();
-  await dialog.dismiss();
-});
 await safetyPage.evaluate(() => {
   [...document.querySelectorAll("button")]
     .find((button) => button.textContent?.trim() === "载入示例")
     ?.click();
 });
+sampleDialog = await dismissConfirm(safetyPage);
 await pause(700);
 const nameAfterSampleCancel = await readName();
 expect(
@@ -1406,14 +1453,12 @@ expect(
   JSON.stringify({ sampleDialog, nameAfterSampleCancel }),
 );
 
-safetyPage.once("dialog", async (dialog) => {
-  await dialog.accept();
-});
 await safetyPage.evaluate(() => {
   [...document.querySelectorAll("button")]
     .find((button) => button.textContent?.trim() === "载入示例")
     ?.click();
 });
+await acceptConfirm(safetyPage);
 await pause(700);
 const nameAfterSample = await readName();
 expect(
@@ -1474,11 +1519,8 @@ const fileInput = await safetyPage.$(
 if (!fileInput) throw new Error("file input not found");
 
 let importDialog = "";
-safetyPage.once("dialog", async (dialog) => {
-  importDialog = dialog.message();
-  await dialog.dismiss();
-});
 await fileInput.uploadFile(importPath);
+importDialog = await dismissConfirm(safetyPage);
 await safetyPage.waitForFunction(
   () => document.body.innerText.includes("已取消导入"),
   { timeout: 5000 },
@@ -1490,10 +1532,8 @@ expect(
   JSON.stringify({ importDialog, nameAfterImportCancel }),
 );
 
-safetyPage.once("dialog", async (dialog) => {
-  await dialog.accept();
-});
 await fileInput.uploadFile(importPath);
+await acceptConfirm(safetyPage);
 await safetyPage.waitForFunction(
   () => document.body.innerText.includes("简历已导入"),
   { timeout: 5000 },
@@ -1728,6 +1768,10 @@ for (const { label, id } of photoTemplates) {
     {},
     label,
   );
+  // 模板分包按需加载：等内容真正挂载后再检查照片
+  await photoPage.waitForFunction(() => Boolean(document.querySelector(".resume-paper")), {
+    timeout: 5000,
+  });
   photoLayout[id] = await photoPage.evaluate(() => {
     const image = document.querySelector('[data-resume-photo="true"]');
     const rect = image?.getBoundingClientRect();
@@ -2138,6 +2182,10 @@ for (const { label, id } of customTemplates) {
     {},
     label,
   );
+  // 模板分包按需加载：等内容真正挂载后再检查板块内容
+  await customPage.waitForFunction(() => Boolean(document.querySelector(".resume-paper")), {
+    timeout: 5000,
+  });
   customTemplateResult[id] = await customPage.evaluate(() => {
     const text = document.querySelector(".resume-paper")?.innerText ?? "";
     return {
@@ -2312,11 +2360,8 @@ expect(
 );
 
 let renamePrompt = "";
-multiPage.once("dialog", async (dialog) => {
-  renamePrompt = dialog.message();
-  await dialog.accept("主简历");
-});
 await clickText(multiPage, "重命名", '[data-resume-documents="true"]');
+renamePrompt = await answerPrompt(multiPage, "主简历");
 await multiPage.waitForFunction(
   () => {
     const select = document.querySelector('select[aria-label="切换简历"]');
@@ -2520,11 +2565,8 @@ expect(
 );
 
 let deleteConfirm = "";
-multiPage.once("dialog", async (dialog) => {
-  deleteConfirm = dialog.message();
-  await dialog.accept();
-});
 await clickText(multiPage, "删除", '[data-resume-documents="true"]');
+deleteConfirm = await acceptConfirm(multiPage);
 await multiPage.waitForFunction(
   () => {
     const select = document.querySelector('select[aria-label="切换简历"]');
@@ -2748,10 +2790,8 @@ await archivePage.evaluate(() => {
 await archivePage.reload({ waitUntil: "networkidle0" });
 await pause(600);
 const archiveInput = await archivePage.$('input[type="file"]');
-archivePage.once("dialog", async (dialog) => {
-  await dialog.accept();
-});
 await archiveInput.uploadFile(archivePath);
+await acceptConfirm(archivePage);
 await archivePage.waitForFunction(
   () => document.body.innerText.includes("已导入 2 份简历"),
   { timeout: 5000 },
@@ -3311,10 +3351,8 @@ expect(
   String(blockedStored),
 );
 
-crossB.once("dialog", async (dialog) => {
-  await dialog.accept();
-});
 await clickText(crossB, "保留我的版本");
+await acceptConfirm(crossB);
 await crossB.waitForFunction(
   () => {
     try {
@@ -3863,7 +3901,16 @@ for (const label of [
   "卡片",
 ]) {
   await clickText(languagePage, label);
-  await pause(250);
+  await languagePage.waitForFunction(
+    (templateLabel) =>
+      [...document.querySelectorAll("button")].some(
+        (button) =>
+          button.textContent?.trim() === templateLabel &&
+          button.getAttribute("aria-pressed") === "true",
+      ) && Boolean(document.querySelector(".resume-paper")),
+    { timeout: 5000 },
+    label,
+  );
   const state = await languagePage.evaluate(() => {
     const paper = document.querySelector(".resume-paper");
     const headings = [...(paper?.querySelectorAll("h2") ?? [])].map(
@@ -5362,11 +5409,9 @@ expect(
   JSON.stringify(flatSkillView),
 );
 
-let skillPromptReply = "前端";
-skillPage.on("dialog", async (dialog) => {
-  await dialog.accept(skillPromptReply);
-});
+const skillPromptReply = "前端";
 await clickText(skillPage, "＋ 新建分组");
+await answerPrompt(skillPage, skillPromptReply);
 await pause(300);
 const skillGroupCards = await skillPage.evaluate(() => {
   const root = document.querySelector('[data-qa="skill-groups"]');
@@ -5946,9 +5991,6 @@ await agentPage.close();
 
 // D 演示场景：一键载入「小林 + 6 个目标岗位」，用于现场演示与录屏
 const demoPage = await open({ width: 1440, height: 1000 });
-demoPage.on("dialog", async (dialog) => {
-  await dialog.accept();
-});
 await demoPage.goto(BASE, { waitUntil: "networkidle0" });
 await demoPage.evaluate(() =>
   localStorage.removeItem("resume-workshop:applications:v1"),
@@ -5956,6 +5998,7 @@ await demoPage.evaluate(() =>
 await demoPage.reload({ waitUntil: "networkidle0" });
 await pause(600);
 await demoPage.click('[data-qa="load-demo"]');
+await acceptConfirm(demoPage);
 await pause(1400);
 
 const demoState = await demoPage.evaluate(() => {

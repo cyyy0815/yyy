@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { TextArea, TextInput } from "@/components/ui/Field";
 import { useApplications } from "@/hooks/useApplications";
 import { downloadAtsResume } from "@/lib/ats";
@@ -75,6 +76,7 @@ export function JobQueuePanel({
   const [prepId, setPrepId] = useState<string | null>(null);
   const [agentId, setAgentId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const { confirm, confirmDialog } = useConfirm();
 
   useEffect(() => {
     if (!notice) return;
@@ -155,12 +157,14 @@ export function JobQueuePanel({
     setNotice(`已导入 ${created.length} 条岗位，按匹配度排序`);
   };
 
-  const handleRemove = (application: JobApplication) => {
-    if (
-      !window.confirm(`确定从待投清单移除「${leadLabel(application)}」吗？`)
-    ) {
-      return;
-    }
+  const handleRemove = async (application: JobApplication) => {
+    const confirmed = await confirm({
+      title: "移除岗位",
+      message: `确定从待投清单移除「${leadLabel(application)}」吗？`,
+      confirmLabel: "移除",
+      danger: true,
+    });
+    if (!confirmed) return;
     if (!update((current) => current.filter((item) => item.id !== application.id))) {
       setNotice("移除失败：浏览器存储不可用或空间已满");
       return;
@@ -506,6 +510,7 @@ export function JobQueuePanel({
           onClose={() => setAgentId(null)}
         />
       ) : null}
+      {confirmDialog}
     </section>
   );
 }

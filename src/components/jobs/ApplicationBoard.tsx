@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Field, Select, TextArea, TextInput } from "@/components/ui/Field";
 import { useApplications } from "@/hooks/useApplications";
 import {
@@ -256,6 +257,7 @@ function Card({
 
 export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
   const { applications, update, saveError } = useApplications();
+  const { confirm, confirmDialog } = useConfirm();
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState<JobApplication>(() =>
@@ -371,12 +373,14 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
     );
   };
 
-  const remove = (application: JobApplication) => {
-    if (
-      !window.confirm(`确定删除「${applicationLabel(application)}」这条投递记录吗？`)
-    ) {
-      return;
-    }
+  const remove = async (application: JobApplication) => {
+    const confirmed = await confirm({
+      title: "删除投递记录",
+      message: `确定删除「${applicationLabel(application)}」这条投递记录吗？`,
+      confirmLabel: "删除",
+      danger: true,
+    });
+    if (!confirmed) return;
     const removed = update((current) =>
       current.filter((item) => item.id !== application.id),
     );
@@ -519,6 +523,8 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
           提示：在 AI 求职信面板生成内容后，可以复制到「编辑投递」的求职信字段，和岗位 JD 一起保存。
         </p>
       </section>
+
+      {confirmDialog}
 
       {formOpen ? (
         <Dialog

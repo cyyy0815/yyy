@@ -11,6 +11,7 @@ import { FontPicker } from "@/components/resume/FontPicker";
 import { LanguagePicker } from "@/components/resume/LanguagePicker";
 import { ThemePicker } from "@/components/resume/ThemePicker";
 import { Button } from "@/components/ui/Button";
+import { useConfirm, usePrompt } from "@/components/ui/ConfirmDialog";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { CorruptDataBanner } from "@/components/CorruptDataBanner";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
@@ -222,6 +223,8 @@ function ResumeWorkspace({
     canUndo,
     canRedo,
   } = useResume();
+  const { confirm, confirmDialog } = useConfirm();
+  const { prompt, promptDialog } = usePrompt();
 
   const [tab, setTab] = useWorkspaceTab();
   const [template, setTemplate] = useStoredTemplate(isDirty);
@@ -452,15 +455,17 @@ function ResumeWorkspace({
         return;
       }
       const applicationCount = result.applications?.length;
-      if (
-        !window.confirm(
-          `导入会替换当前全部简历（共 ${result.documents.length} 份）${
-            applicationCount === undefined
-              ? "，备份不含投递记录，现有看板会保留"
-              : `与 ${applicationCount} 条投递记录`
-          }，建议先导出 JSON 备份。确定继续吗？`,
-        )
-      ) {
+      const replaceConfirmed = await confirm({
+        title: "导入整库备份",
+        message: `导入会替换当前全部简历（共 ${result.documents.length} 份）${
+          applicationCount === undefined
+            ? "，备份不含投递记录，现有看板会保留"
+            : `与 ${applicationCount} 条投递记录`
+        }，建议先导出 JSON 备份。确定继续吗？`,
+        confirmLabel: "替换导入",
+        danger: true,
+      });
+      if (!replaceConfirmed) {
         setNotice({ type: "ok", message: "已取消导入" });
         return;
       }
@@ -510,9 +515,12 @@ function ResumeWorkspace({
     if (
       !isSample &&
       hasResumeContent(resume) &&
-      !window.confirm(
-        "导入会覆盖当前简历，建议先导出 JSON 备份。确定继续导入吗？",
-      )
+      !(await confirm({
+        title: "导入简历",
+        message: "导入会覆盖当前简历，建议先导出 JSON 备份。确定继续导入吗？",
+        confirmLabel: "继续导入",
+        danger: true,
+      }))
     ) {
       setNotice({ type: "ok", message: "已取消导入" });
       return;
@@ -542,25 +550,25 @@ function ResumeWorkspace({
     }));
   };
 
-  const handleConflictReload = () => {
-    if (
-      !window.confirm(
-        "重新载入会丢弃本页尚未保存的修改，并显示另一个标签页的最新版本。确定吗？",
-      )
-    ) {
-      return;
-    }
+  const handleConflictReload = async () => {
+    const confirmed = await confirm({
+      title: "重新载入最新版本",
+      message: "重新载入会丢弃本页尚未保存的修改，并显示另一个标签页的最新版本。确定吗？",
+      confirmLabel: "重新载入",
+      danger: true,
+    });
+    if (!confirmed) return;
     window.location.reload();
   };
 
-  const handleConflictKeepLocal = () => {
-    if (
-      !window.confirm(
-        "将用本页内容覆盖另一个标签页的修改，确定吗？",
-      )
-    ) {
-      return;
-    }
+  const handleConflictKeepLocal = async () => {
+    const confirmed = await confirm({
+      title: "保留本页版本",
+      message: "将用本页内容覆盖另一个标签页的修改，确定吗？",
+      confirmLabel: "覆盖对方版本",
+      danger: true,
+    });
+    if (!confirmed) return;
     if (keepLocalVersion()) {
       setNotice({ type: "ok", message: "已保存本页版本" });
       return;
@@ -627,8 +635,14 @@ function ResumeWorkspace({
     });
   };
 
-  const handleRenameDocument = () => {
-    const title = window.prompt("重命名简历", documents.currentTitle);
+  const handleRenameDocument = async () => {
+    const title = await prompt({
+      title: "重命名简历",
+      label: "简历名称",
+      defaultValue: documents.currentTitle,
+      confirmLabel: "重命名",
+      maxLength: 60,
+    });
     if (title === null) return;
     if (!title.trim()) {
       setNotice({ type: "error", message: "简历名称不能为空" });
@@ -644,15 +658,15 @@ function ResumeWorkspace({
     });
   };
 
-  const handleDeleteDocument = () => {
+  const handleDeleteDocument = async () => {
     if (!documents.canDelete) return;
-    if (
-      !window.confirm(
-        `确定删除当前简历「${documents.currentTitle}」吗？此操作不可撤销，建议先导出 JSON 备份。`,
-      )
-    ) {
-      return;
-    }
+    const confirmed = await confirm({
+      title: "删除当前简历",
+      message: `确定删除当前简历「${documents.currentTitle}」吗？此操作不可撤销，建议先导出 JSON 备份。`,
+      confirmLabel: "删除",
+      danger: true,
+    });
+    if (!confirmed) return;
     if (documents.deleteActive()) {
       setResumeVersion((value) => value + 1);
       setNotice({ type: "ok", message: "已删除当前简历" });
@@ -701,26 +715,27 @@ function ResumeWorkspace({
     }, 100);
   };
 
-  const handleClear = () => {
-    if (
-      window.confirm(
-        "确定清空当前简历吗？清空后仍可用撤销恢复，建议先导出 JSON 备份。",
-      )
-    ) {
-      clearAll();
-      setResumeVersion((value) => value + 1);
-      setNotice({ type: "ok", message: "已清空，可以开始写新简历" });
-    }
+  const handleClear = async () => {
+    const confirmed = await confirm({
+      title: "清空当前简历",
+      message: "确定清空当前简历吗？清空后仍可用撤销恢复，建议先导出 JSON 备份。",
+      confirmLabel: "清空",
+      danger: true,
+    });
+    if (!confirmed) return;
+    clearAll();
+    setResumeVersion((value) => value + 1);
+    setNotice({ type: "ok", message: "已清空，可以开始写新简历" });
   };
 
-  const handleLoadDemo = (options?: { stay?: boolean }) => {
-    if (
-      !window.confirm(
-        "载入演示场景会用「小林」的简历和 6 个目标岗位替换当前简历与待投清单，确定继续吗？",
-      )
-    ) {
-      return;
-    }
+  const handleLoadDemo = async (options?: { stay?: boolean }) => {
+    const confirmed = await confirm({
+      title: "载入演示场景",
+      message: "载入演示场景会用「小林」的简历和 6 个目标岗位替换当前简历与待投清单，确定继续吗？",
+      confirmLabel: "载入演示",
+      danger: true,
+    });
+    if (!confirmed) return;
     replaceResume(createDemoResume());
     saveApplications(createDemoApplications());
     // 同一标签页内让投递面板立刻重新读取
@@ -742,13 +757,16 @@ function ResumeWorkspace({
     });
   };
 
-  const handleLoadSample = () => {
+  const handleLoadSample = async () => {
     if (
       !isSample &&
       hasResumeContent(resume) &&
-      !window.confirm(
-        "载入示例会覆盖当前简历，建议先导出 JSON 备份。确定继续吗？",
-      )
+      !(await confirm({
+        title: "载入示例简历",
+        message: "载入示例会覆盖当前简历，建议先导出 JSON 备份。确定继续吗？",
+        confirmLabel: "继续载入",
+        danger: true,
+      }))
     ) {
       return;
     }
@@ -1310,6 +1328,9 @@ function ResumeWorkspace({
           onClose={() => setFitOpen(false)}
         />
       ) : null}
+
+      {confirmDialog}
+      {promptDialog}
 
       {notice ? (
         <div

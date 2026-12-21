@@ -10,6 +10,7 @@ import {
   type Dispatch,
   type SetStateAction,
 } from "react";
+import { useConfirm, usePrompt } from "@/components/ui/ConfirmDialog";
 import { analyzeResume } from "@/lib/matching";
 import { fileToPhoto } from "@/lib/photo";
 import {
@@ -805,6 +806,8 @@ function SkillsSection({ resume, onChange }: EditorProps) {
   const [draftLevel, setDraftLevel] = useState<SkillLevel>("");
   const [draftGroup, setDraftGroup] = useState("");
   const [groupError, setGroupError] = useState("");
+  const { confirm, confirmDialog } = useConfirm();
+  const { prompt, promptDialog } = usePrompt();
   const analysis = useMemo(
     () => analyzeResume(resume),
     // 岗位画像只读简介、经历、项目、技能与求职意向：改姓名 / 联系方式不必重算。
@@ -883,8 +886,14 @@ function SkillsSection({ resume, onChange }: EditorProps) {
       };
     });
 
-  const createGroup = () => {
-    const input = window.prompt("新建技能分组，如 前端开发、后端、工具");
+  const createGroup = async () => {
+    const input = await prompt({
+      title: "新建技能分组",
+      label: "分组名称",
+      placeholder: "如 前端开发、后端、工具",
+      confirmLabel: "新建",
+      maxLength: 24,
+    });
     if (input === null) return;
     const title = input.trim().slice(0, 24);
     if (!title) {
@@ -907,8 +916,14 @@ function SkillsSection({ resume, onChange }: EditorProps) {
     setDraftGroup(title);
   };
 
-  const renameGroup = (oldTitle: string) => {
-    const input = window.prompt("重命名技能分组", oldTitle);
+  const renameGroup = async (oldTitle: string) => {
+    const input = await prompt({
+      title: "重命名技能分组",
+      label: "分组名称",
+      defaultValue: oldTitle,
+      confirmLabel: "重命名",
+      maxLength: 24,
+    });
     if (input === null) return;
     const title = input.trim().slice(0, 24);
     if (!title || title === oldTitle) return;
@@ -939,14 +954,14 @@ function SkillsSection({ resume, onChange }: EditorProps) {
     setDraftGroup((current) => (current === oldTitle ? title : current));
   };
 
-  const deleteGroup = (title: string) => {
-    if (
-      !window.confirm(
-        `删除分组「${title}」？组内技能会移到未分组，不会删除技能。`,
-      )
-    ) {
-      return;
-    }
+  const deleteGroup = async (title: string) => {
+    const confirmed = await confirm({
+      title: "删除技能分组",
+      message: `删除分组「${title}」？组内技能会移到未分组，不会删除技能。`,
+      confirmLabel: "删除分组",
+      danger: true,
+    });
+    if (!confirmed) return;
     setGroupError("");
     onChange((prev) => {
       const skillMeta: Record<string, SkillMeta> = {};
@@ -1157,6 +1172,8 @@ function SkillsSection({ resume, onChange }: EditorProps) {
           </div>
         </div>
       ) : null}
+      {confirmDialog}
+      {promptDialog}
     </SectionCard>
   );
 }

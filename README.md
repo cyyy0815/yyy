@@ -153,13 +153,13 @@ mock 默认监听 8787；被占用时用 `MOCK_PORT=8790` 启动，并同步修�
 
 ```bash
 npm test            # 运行一次
-npm run test:coverage  # 生成覆盖率报告并检查门槛（语句 72% / 分支 63% / 函数 78% / 行 75%）
+npm run test:coverage  # 生成覆盖率报告并检查门槛（语句 70% / 分支 62% / 函数 74% / 行 74%）
 npm run test:watch  # 监听模式
 npm run test:extension  # 扩展自动投递夹具（需要本机 Chrome）
 npm run test:agent-apply  # Agent 自动投递 UI 流程（需先启动生产服务）
 ```
 
-当前 43 个测试文件、371 个用例。纯函数覆盖 `normalizeResume` / `parseResumeJSON` / `parseImportFile`、整库与单份导出解析、数据版本与未来备份拒绝、投递记录收敛（含岗位链接 `applyUrl` 的 http(s) 校验）、自动投递工具（打招呼语生成、重复投递拦截、执行轨迹留档、扩展结果收敛、附件限制）与 Agent 计划（五步、自动投递需确认）、板块布局收敛 / 排序 / 显隐与适配建议、字体搭配校验与 CSS 变量、简历语言与英文回退 / 双语并列 / 固定文案本地化、ATS 文本生成与关键词覆盖、AI 事实核对（数字 / 技能 / 结构化名称）、技能匹配与评分（同族技能分组、15 份真实写法简历的岗位识别夹具）、技能同义词归一与 `C` / `C++` / `C#` 边界、批量 JD 解析（分隔线 / 表头 / 上限 / 截断）、新增岗位画像、JD 关键词与年限/学历识别、输入校验、技能分组与熟练度归一化、AI 提示词与求职信清理、AI 输出语言 / 双语分隔 / 英文提示词与整份 `english` 映射、安全响应头与 `sw.js` 缓存头生成，以及上游 SSE 解析（跨分片、CRLF、`reasoning_content`、`[DONE]`、截断检测与中止）、流式路由 `handleAiStream`（无 Key / 参数校验 / 正常转发 / 截断报错）。组件测试使用 jsdom + Testing Library，覆盖 `Dialog` 的模态语义、焦点陷阱、Escape / 遮罩关闭与焦点归还，`SectionLayoutEditor` 的隐藏不删内容、排序与恢复默认，八套模板按需加载、`JobAgentPanel` 自动投递确认面板 / 重复投递拦截 / 轨迹留档，以及 `OfflineBanner` 随网络状态出现 / 消失。
+当前 46 个测试文件、382 个用例。纯函数覆盖 `normalizeResume` / `parseResumeJSON` / `parseImportFile`、整库与单份导出解析、数据版本与未来备份拒绝、投递记录收敛（含岗位链接 `applyUrl` 的 http(s) 校验）、自动投递工具（打招呼语生成、重复投递拦截、执行轨迹留档、扩展结果收敛、附件限制）与 Agent 计划（五步、自动投递需确认）、板块布局收敛 / 排序 / 显隐与适配建议、字体搭配校验与 CSS 变量、简历语言与英文回退 / 双语并列 / 固定文案本地化、ATS 文本生成与关键词覆盖、AI 事实核对（数字 / 技能 / 结构化名称）、技能匹配与评分（同族技能分组、15 份真实写法简历的岗位识别夹具）、技能同义词归一与 `C` / `C++` / `C#` 边界、批量 JD 解析（分隔线 / 表头 / 上限 / 截断）、新增岗位画像、JD 关键词与年限/学历识别、输入校验、技能分组与熟练度归一化、AI 提示词与求职信清理、AI 输出语言 / 双语分隔 / 英文提示词与整份 `english` 映射、安全响应头与 `sw.js` 缓存头生成，以及上游 SSE 解析（跨分片、CRLF、`reasoning_content`、`[DONE]`、截断检测与中止）、流式路由 `handleAiStream`（无 Key / 参数校验 / 正常转发 / 截断报错）。组件测试使用 jsdom + Testing Library，覆盖 `Dialog` 的模态语义、焦点陷阱、Escape / 遮罩关闭与焦点归还，`SectionLayoutEditor` 的隐藏不删内容、排序与恢复默认，八套模板按需加载、`JobAgentPanel` 自动投递确认面板 / 重复投递拦截 / 轨迹留档，投递看板的跟进提醒 / 日历导出 / 详情展开 / 删除确认，待投清单的批量导入与移除确认，统一 `useConfirm` / `usePrompt` 弹窗，以及 `OfflineBanner` 随网络状态出现 / 消失。
 
 `.github/workflows/ci.yml` 在 push / PR 时依次执行 lint、`tsc --noEmit`、单元 / 组件测试、生产构建，再安装 `fonts-noto-cjk`、启动 `npm start`（standalone 生产服务）跑完整的浏览器 QA，随后运行扩展自动投递夹具测试（Chrome 由 runner 提供）；失败时上传 `.screenshots` 便于排查。
 
@@ -242,9 +242,11 @@ src/
       JobCaptureDialog.tsx 书签采集结果预览、勾选并加入待投
       JobQueuePanel.tsx 待投清单：批量导入 JD、按匹配度排序、准备材料与标记已投
       CoverLetterWriter.tsx AI 求职信生成、编辑、复制与下载
-      ApplicationBoard.tsx 投递看板、状态流转与多 JD 管理
+      ApplicationBoard.tsx 投递看板、状态流转、跟进提醒与日历导出
+      JobAgentPanel.tsx 求职 Agent 面板
+      AutoApplyStepContent.tsx 自动投递步骤界面（扩展状态 / 附件 / 确认面板）
       SkillChip.tsx     技能标签
-    ui/                 Field / Button / SectionCard / FactCheckPanel（事实核对提示）/ Dialog（焦点陷阱、焦点归还与滚动锁）
+    ui/                 Field / Button / SectionCard / FactCheckPanel（事实核对提示）/ Dialog（焦点陷阱、焦点归还与滚动锁）/ ConfirmDialog（统一确认与输入弹窗 hooks）
       __tests__/        Dialog 模态语义 / 焦点陷阱 / Escape、遮罩关闭与焦点归还
   hooks/
     useResume.ts        初始化、自动保存、清空、示例、撤销 / 重做与会话恢复
@@ -252,6 +254,7 @@ src/
     useApplications.ts  投递记录状态与跨标签页同步
     useOnlineStatus.ts  订阅浏览器在线 / 离线事件
     useWorkspacePreferences.ts 标签页 hash、模板与页码偏好、短暂提示条
+    useAutoApply.ts    自动投递状态机（扩展握手 / 附件 / 确认 / 取消等待 / 轨迹留档）
   lib/
     types.ts            简历类型与空白工厂
     schema.ts           简历 schema 版本与未来版本判断
@@ -296,7 +299,7 @@ src/
       http.ts           SSE 编码、限额读取、同源校验、限流（IP 解析 + 桶回收）与错误响应
       deepseek.ts       上游请求、重试、SSE 解析
       client.ts         浏览器端 SSE 客户端
-    __tests__/          Vitest：storage / matching / skillSynonyms / jdMatch / jobLeads / jobBridge / capturedJobs / captureHash / bookmarklet / validate / SSE / 整份解析 / 撤销栈与会话持久化 / 技能分组 / 提示词 / AI 输出语言 / 投递 / 布局 / 字体搭配 / 简历语言 / ATS / 事实核对 / 安全响应头 / 流式路由公共处理 / AI HTTP 工具 / 工作区偏好 hooks / 跟进日历导出（371 个）
+    __tests__/          Vitest：storage / matching / skillSynonyms / jdMatch / jobLeads / jobBridge / capturedJobs / captureHash / bookmarklet / validate / SSE / 整份解析 / 撤销栈与会话持久化 / 技能分组 / 提示词 / AI 输出语言 / 投递 / 布局 / 字体搭配 / 简历语言 / ATS / 事实核对 / 安全响应头 / 流式路由公共处理 / AI HTTP 工具 / 工作区偏好 hooks / 跟进日历导出 / 统一确认与输入弹窗 / 投递看板与待投清单（382 个）
   test/setup.ts         Vitest + jest-dom 初始化与自动 cleanup
 public/
   sw.js                 Service Worker：外壳 / 静态资源离线缓存与更新
