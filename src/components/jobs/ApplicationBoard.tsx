@@ -17,6 +17,7 @@ import {
   type JobApplication,
 } from "@/lib/applications";
 import { JD_MAX_LENGTH, readSavedJd, saveJd } from "@/lib/jdStorage";
+import { buildFollowUpIcs, localDateStamp } from "@/lib/followUpIcs";
 
 const STATUS_STYLES: Record<
   ApplicationStatus,
@@ -279,6 +280,25 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
     () => countDueFollowUps(applications),
     [applications],
   );
+  const followUpIcs = useMemo(
+    () => buildFollowUpIcs(applications),
+    [applications],
+  );
+
+  const exportFollowUps = () => {
+    const result = buildFollowUpIcs(applications);
+    if (!result) return;
+    const blob = new Blob([result.content], {
+      type: "text/calendar;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `投递跟进-${localDateStamp()}.ics`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setNotice(`已导出 ${result.count} 条跟进日程（.ics），可导入系统日历`);
+  };
 
   useEffect(() => {
     if (!notice) return;
@@ -394,14 +414,30 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
               独立保存，不会互相覆盖。全部数据只在本机。
             </p>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            data-qa="application-create"
-            onClick={openCreate}
-          >
-            ＋ 新建投递
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              data-qa="application-export-ics"
+              disabled={!followUpIcs}
+              title={
+                followUpIcs
+                  ? `导出 ${followUpIcs.count} 条带下一步日期的跟进日程`
+                  : "给投递记录填写「下一步日期」后即可导出"
+              }
+              onClick={exportFollowUps}
+            >
+              导出跟进日历
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              data-qa="application-create"
+              onClick={openCreate}
+            >
+              ＋ 新建投递
+            </Button>
+          </div>
         </div>
 
         {dueFollowUps > 0 ? (
