@@ -20,6 +20,7 @@ function application(patch: Partial<JobApplication> = {}): JobApplication {
     applyUrl: "https://www.zhipin.com/job_detail/1.html",
     coverLetter: "",
     note: "",
+    autoApplyLog: "",
     resumeTitle: "主简历",
     appliedAt: "",
     nextActionAt: "",
@@ -49,6 +50,14 @@ describe("canAutoApply", () => {
     const missing = canAutoApply(application({ applyUrl: "" }));
     expect(missing.ok).toBe(false);
     expect(missing.reason).toContain("岗位链接");
+  });
+
+  it("已经投递过的记录默认拦截，避免重复投递", () => {
+    const applied = canAutoApply(application({ status: "applied" }));
+    expect(applied.ok).toBe(false);
+    expect(applied.reason).toContain("已投");
+    expect(canAutoApply(application({ status: "offer" })).ok).toBe(false);
+    expect(canAutoApply(application({ status: "wishlist" })).ok).toBe(true);
   });
 });
 

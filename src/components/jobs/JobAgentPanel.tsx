@@ -36,6 +36,7 @@ import {
   AUTO_APPLY_TIMEOUT_MS,
   buildAutoApplyRunMessage,
   buildGreeting,
+  canAutoApply,
   fileToAutoApplyAttachment,
   parseAutoApplyResult,
   type AutoApplyResumeFile,
@@ -140,7 +141,22 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
   const [attachmentError, setAttachmentError] = useState("");
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const [autoApplyRunning, setAutoApplyRunning] = useState(false);
+  const [applyConfirm, setApplyConfirm] = useState(false);
+  const [applyAutoSubmit, setApplyAutoSubmit] = useState(false);
   const pendingApplyRef = useRef(new Map<string, (result: AutoApplyResult) => void>());
+  /** 正在等待扩展结果时的取消函数；用户可停止等待，但不会强行中止岗位页里已开始的点击。 */
+  const applyCancelRef = useRef<(() => void) | null>(null);
+
+  const autoApplyApplication = useMemo(
+    () =>
+      job.applicationId
+        ? applications.find((item) => item.id === job.applicationId)
+        : undefined,
+    [applications, job.applicationId],
+  );
+  const autoApplyUrl = autoApplyApplication
+    ? safeApplicationUrl(autoApplyApplication.applyUrl)
+    : "";
 
   const sourceText = useMemo(() => buildResumeText(resume), [resume]);
   const analysis = useMemo(() => analyzeJd(job.jd, resume), [job.jd, resume]);
@@ -279,6 +295,42 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
     }
   }, []);
 
+  /** 用当前简历直接生成 Word 附件，省去用户先手动导出再选择的步骤。 */
+  const generateResumeAttachment = useCallback(async () => {
+    setAttachmentError("");
+    setAttachmentBusy(true);
+    try {
+      const { buildResumeDocx, safeFileName } = await import(
+        "@/lib/export/docx"
+      );
+      const blob = await buildResumeDocx(resume);
+      const baseName = safeFileName(
+        [
+          resume.basic.name.trim() || "我的简历",
+          resume.basic.headline.trim() || resume.intent.targetRole.trim(),
+        ]
+          .filter(Boolean)
+          .join("-"),
+        "我的简历",
+      );
+      const file = new File([blob], `${baseName}.docx`, {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+      const picked = await fileToAutoApplyAttachment(file);
+      if (picked.ok) {
+        setAttachment(picked.file);
+      } else {
+        setAttachment(null);
+        setAttachmentError(picked.error);
+      }
+    } catch {
+      setAttachment(null);
+      setAttachmentError("生成简历附件失败，请稍后重试或手动选择文件");
+    } finally {
+      setAttachmentBusy(false);
+    }
+  }, [resume]);
+
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const skipStep = useCallback((step: AgentStep, reason = "跳过") => {
@@ -398,81 +450,103 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
 
   /**
    * 工具：自动投递。
-   * 这是一个有副作用的工具，不随「自动执行本地步骤」触发：用户点「执行投递」并确认后，
-   * 把当前简历档案 / 求职信 / 可选附件交给扩展，扩展在岗位页完成任务并回传结果。
+   * 这是一个有副作用的工具，不随「自动执行本地步骤」触发：用户点「执行投递」后先在步骤内展开
+   * 确认面板（默认只填写、不自动提交），再次确认后把当前简历档案 / 求职信 / 可选附件交给扩展。
    */
-  const runAutoApplyStep = useCallback(
-    async (step: AgentStep) => {
-      if (autoApplyRunning) return;
-      const fail = (summary: string, detail = "") => {
-        setStatuses((current) => ({ ...current, [step.id]: "failed" }));
-        setResults((current) => ({
-          ...current,
-          [step.id]: { summary, detail },
-        }));
-        setTrace((current) => [
-          ...current,
-          {
-            id: step.id,
-            title: step.title,
-            status: "failed",
-            summary,
-            durationMs: 0,
-          },
-        ]);
-      };
+  const markAutoApplyFailed = useCallback(
+    (step: AgentStep, summary: string, detail = "") => {
+      setStatuses((current) => ({ ...current, [step.id]: "failed" }));
+      setResults((current) => ({
+        ...current,
+        [step.id]: { summary, detail },
+      }));
+      setTrace((current) => [
+        ...current,
+        {
+          id: step.id,
+          title: step.title,
+          status: "failed",
+          summary,
+          durationMs: 0,
+        },
+      ]);
+    },
+    [],
+  );
 
-      const application = job.applicationId
-        ? applications.find((item) => item.id === job.applicationId)
-        : undefined;
-      if (!application) {
-        fail("没有找到对应的投递记录", "从职位推荐或 AI 工作台重新启动 Agent 再试。");
+  const requestAutoApply = useCallback(
+    (step: AgentStep) => {
+      if (autoApplyRunning) return;
+      if (!autoApplyApplication) {
+        markAutoApplyFailed(step, "没有找到对应的投递记录", "从职位推荐或 AI 工作台重新启动 Agent 再试。");
         return;
       }
-      const url = safeApplicationUrl(application.applyUrl);
-      if (!url) {
-        fail(
-          "岗位缺少投递链接",
-          "先在职位推荐 → 投递看板 →「编辑」里补上「岗位链接 / 投递页」，再回到 Agent 重试。",
+      const allowed = canAutoApply(autoApplyApplication);
+      if (!allowed.ok) {
+        markAutoApplyFailed(
+          step,
+          allowed.reason,
+          allowed.reason.includes("岗位链接")
+            ? "先在职位推荐 → 投递看板 →「编辑」里补上「岗位链接 / 投递页」，再回到 Agent 重试。"
+            : "在职位推荐 → 投递看板里把这条记录的状态改回「想投」后再试。",
         );
         return;
       }
       if (extension !== "ready") {
-        fail(
+        markAutoApplyFailed(
+          step,
           "未检测到自动投递扩展",
           "在 chrome://extensions 打开开发者模式，加载项目的 extension/ 目录并刷新本页后重试。",
         );
         return;
       }
+      setApplyAutoSubmit(false);
+      setApplyConfirm(true);
+    },
+    [autoApplyApplication, autoApplyRunning, extension, markAutoApplyFailed],
+  );
 
-      const generatedCover =
-        ai && ai.stepId === "cover_letter" && ai.done ? ai.text.trim() : "";
-      const greeting = generatedCover || buildGreeting(application, resume);
-      const confirmed = window.confirm(
-        `将用浏览器扩展打开岗位页，填写简历与求职信并提交投递：\n${
-          job.company || "未填写公司"
-        } · ${job.role || "未填写岗位"}\n\n遇到登录、验证码或未知必填项会暂停。继续吗？`,
-      );
-      if (!confirmed) return;
-
+  const executeAutoApply = useCallback(
+    async (step: AgentStep) => {
+      if (autoApplyRunning) return;
+      const application = autoApplyApplication;
+      const url = application ? safeApplicationUrl(application.applyUrl) : "";
+      if (!application || !url || extension !== "ready") {
+        setApplyConfirm(false);
+        return;
+      }
+      const autoSubmit = applyAutoSubmit;
+      setApplyConfirm(false);
       setAutoApplyRunning(true);
       const startedAt = performance.now();
       setStatuses((current) => ({ ...current, [step.id]: "running" }));
       const taskId = `agent-${application.id}-${Date.now()}`;
+      const generatedCover =
+        ai && ai.stepId === "cover_letter" && ai.done ? ai.text.trim() : "";
+      const greeting = generatedCover || buildGreeting(application, resume);
       const task: AutoApplyTask = {
         taskId,
         url,
         company: job.company,
         role: job.role,
         greeting,
-        autoSubmit: true,
+        autoSubmit,
         resumeFile: attachment ? { ...attachment } : null,
       };
 
       const result = await new Promise<AutoApplyResult>((resolve) => {
-        const timer = window.setTimeout(() => {
+        let settled = false;
+        let timer = 0;
+        const finish = (value: AutoApplyResult) => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timer);
           pendingApplyRef.current.delete(taskId);
-          resolve({
+          applyCancelRef.current = null;
+          resolve(value);
+        };
+        timer = window.setTimeout(() => {
+          finish({
             taskId,
             status: "failed",
             message: "等待扩展响应超时，请检查打开的岗位标签页",
@@ -481,13 +555,20 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
             url: "",
           });
         }, AUTO_APPLY_TIMEOUT_MS);
-        pendingApplyRef.current.set(taskId, (value) => {
-          window.clearTimeout(timer);
-          resolve(value);
-        });
+        pendingApplyRef.current.set(taskId, finish);
+        applyCancelRef.current = () =>
+          finish({
+            taskId,
+            status: "failed",
+            message: "已取消等待扩展响应；扩展可能仍在岗位页执行，请到页面确认投递状态",
+            filled: [],
+            trace: [],
+            url: "",
+          });
         window.postMessage(buildAutoApplyRunMessage(task), window.location.origin);
       });
       setAutoApplyRunning(false);
+      applyCancelRef.current = null;
 
       const durationMs = Math.round(performance.now() - startedAt);
       const detail = [
@@ -521,6 +602,7 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
                   ...item,
                   status: "applied",
                   appliedAt: item.appliedAt || todayStamp(),
+                  autoApplyLog: detail,
                   updatedAt: Date.now(),
                 }
               : item,
@@ -529,32 +611,51 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
         return;
       }
 
-      setStatuses((current) => ({ ...current, [step.id]: "failed" }));
+      // 未勾选自动提交时扩展会填完表后停下来，这不算失败，而是等用户在岗位页确认。
+      const cancelled = result.message.startsWith("已取消等待");
+      const waitingManual =
+        !autoSubmit &&
+        result.status === "needs_user" &&
+        result.message.includes("未勾选自动提交");
+      const finalStatus: AgentStepStatus =
+        cancelled || waitingManual ? "skipped" : "failed";
+      const summary =
+        result.message ||
+        (waitingManual ? "已填写表单，等待你在岗位页确认提交" : "自动投递需要你处理");
+      setStatuses((current) => ({ ...current, [step.id]: finalStatus }));
       setResults((current) => ({
         ...current,
-        [step.id]: {
-          summary: result.message || "自动投递需要你处理",
-          detail,
-        },
+        [step.id]: { summary, detail },
       }));
       setTrace((current) => [
         ...current,
         {
           id: step.id,
           title: step.title,
-          status: "failed",
-          summary: result.message || "自动投递失败",
+          status: finalStatus,
+          summary,
           durationMs,
         },
       ]);
+      // 即使未提交成功（如暂停在验证码 / 必填项），也把已填字段与轨迹留在投递记录里便于核对；
+      // 用户主动取消等待时不覆盖上一次记录。
+      if (!cancelled) {
+        updateApplications((current) =>
+          current.map((item) =>
+            item.id === application.id
+              ? { ...item, autoApplyLog: detail, updatedAt: Date.now() }
+              : item,
+          ),
+        );
+      }
     },
     [
       ai,
-      applications,
+      applyAutoSubmit,
       attachment,
+      autoApplyApplication,
       autoApplyRunning,
       extension,
-      job.applicationId,
       job.company,
       job.role,
       resume,
@@ -687,7 +788,7 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
       }}
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11.5px] text-zinc-500" data-qa="agent-summary">
+          <span className="text-[11.5px] text-zinc-500" data-qa="agent-summary" aria-live="polite">
             工具调用 {trace.length} 次
             {trace.length > 0
               ? ` · 共 ${trace.reduce((sum, entry) => sum + entry.durationMs, 0)} ms`
@@ -773,6 +874,7 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
                       <span
                         className={`text-[11px] ${STATUS_TONE[status]}`}
                         data-qa={`agent-status-${step.id}`}
+                        aria-live="polite"
                       >
                         {STATUS_LABEL[status]}
                       </span>
@@ -805,25 +907,40 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
                               : "未检测到自动投递扩展：在 chrome://extensions 加载 extension/ 目录并刷新本页。"}
                         </p>
                         {extension === "ready" ? (
-                          <label className="mt-1.5 flex flex-wrap items-center gap-2">
-                            <span>简历附件（选填，PDF / Word ≤ 4MB）</span>
-                            <input
-                              type="file"
-                              accept=".pdf,.doc,.docx"
-                              data-qa="agent-auto-apply-file"
-                              className="text-[11px] text-zinc-500 file:mr-2 file:rounded-md file:border-0 file:bg-zinc-200 file:px-2 file:py-1 file:text-[11px] file:text-zinc-700"
-                              onChange={(event) =>
-                                void onPickAttachment(
-                                  event.target.files?.[0] ?? null,
-                                )
-                              }
-                            />
+                          <div className="mt-1.5 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <label className="flex flex-wrap items-center gap-2">
+                                <span>简历附件（选填，PDF / Word ≤ 4MB）</span>
+                                <input
+                                  type="file"
+                                  accept=".pdf,.doc,.docx"
+                                  data-qa="agent-auto-apply-file"
+                                  className="text-[11px] text-zinc-500 file:mr-2 file:rounded-md file:border-0 file:bg-zinc-200 file:px-2 file:py-1 file:text-[11px] file:text-zinc-700"
+                                  onChange={(event) =>
+                                    void onPickAttachment(
+                                      event.target.files?.[0] ?? null,
+                                    )
+                                  }
+                                />
+                              </label>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                data-qa="agent-auto-apply-generate-file"
+                                disabled={attachmentBusy}
+                                onClick={() => void generateResumeAttachment()}
+                              >
+                                {attachmentBusy
+                                  ? "生成中…"
+                                  : "用当前简历生成 Word 附件"}
+                              </Button>
+                            </div>
                             {attachment ? (
-                              <span className="text-zinc-500">
+                              <p className="text-zinc-500">
                                 将上传：{attachment.name}
-                              </span>
+                              </p>
                             ) : null}
-                          </label>
+                          </div>
                         ) : null}
                         {attachmentError ? (
                           <p className="mt-1 text-red-600">{attachmentError}</p>
@@ -831,8 +948,81 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
                       </div>
                     ) : null}
 
+                    {step.id === "auto_apply" &&
+                    applyConfirm &&
+                    status !== "done" ? (
+                      <div
+                        className="mt-2 rounded-lg border border-green-200 bg-green-50/60 px-2.5 py-2 text-[11.5px] leading-5 text-zinc-700"
+                        data-qa="agent-auto-apply-confirm-panel"
+                      >
+                        <p className="font-medium text-zinc-900">
+                          确认自动投递
+                        </p>
+                        <p className="mt-1">
+                          将用浏览器扩展打开这条岗位的链接，使用
+                          {ai &&
+                          ai.stepId === "cover_letter" &&
+                          ai.done &&
+                          ai.text.trim()
+                            ? "本次生成的求职信"
+                            : "该岗位的求职信 / 默认打招呼语"}
+                          填写并把当前简历档案交给页面；遇到登录、验证码或未知必填项会自动暂停。
+                        </p>
+                        {autoApplyUrl ? (
+                          <p className="mt-1 break-all font-mono text-[11px] text-zinc-500">
+                            {autoApplyUrl}
+                          </p>
+                        ) : null}
+                        <label className="mt-2 flex items-start gap-2">
+                          <input
+                            type="checkbox"
+                            checked={applyAutoSubmit}
+                            onChange={(event) =>
+                              setApplyAutoSubmit(event.target.checked)
+                            }
+                            data-qa="agent-auto-apply-submit"
+                            className="mt-0.5 h-3.5 w-3.5 accent-green-700"
+                          />
+                          <span>
+                            填写完成后
+                            <b className="font-medium text-zinc-900">
+                              自动点击提交
+                            </b>
+                            （默认不勾选：只填写表单，停在岗位页由你确认后再提交）
+                          </span>
+                        </label>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            data-qa="agent-auto-apply-confirm"
+                            disabled={autoApplyRunning}
+                            onClick={() => void executeAutoApply(step)}
+                          >
+                            {autoApplyRunning
+                              ? "执行中…"
+                              : applyAutoSubmit
+                                ? "确认并自动提交"
+                                : "确认执行（只填表）"}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            data-qa="agent-auto-apply-cancel"
+                            disabled={autoApplyRunning}
+                            onClick={() => setApplyConfirm(false)}
+                          >
+                            取消
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
+
                     {result ? (
-                      <div className="mt-2 rounded-lg bg-zinc-50 px-2.5 py-2 text-[11.5px] leading-5 text-zinc-600">
+                      <div
+                        role="status"
+                        className="mt-2 rounded-lg bg-zinc-50 px-2.5 py-2 text-[11.5px] leading-5 text-zinc-600"
+                      >
                         <p className="font-medium text-zinc-800">
                           {result.summary}
                         </p>
@@ -917,7 +1107,7 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
                             }
                             onClick={() => {
                               if (step.id === "auto_apply") {
-                                void runAutoApplyStep(step);
+                                requestAutoApply(step);
                               } else if (step.requiresAi) {
                                 void startAiStep(step);
                               } else {
@@ -937,6 +1127,16 @@ export function JobAgentPanel({ resume, onChange, job, autoStart = false, onClos
                                   : status === "failed"
                                     ? "重试"
                                     : "执行"}
+                          </Button>
+                        ) : null}
+                        {step.id === "auto_apply" && autoApplyRunning ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            data-qa="agent-auto-apply-cancel-wait"
+                            onClick={() => applyCancelRef.current?.()}
+                          >
+                            取消等待
                           </Button>
                         ) : null}
                         {status !== "done" && status !== "skipped" ? (

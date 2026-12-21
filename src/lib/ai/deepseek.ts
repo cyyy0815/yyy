@@ -5,7 +5,9 @@ const TIMEOUT_MS = 60_000;
 
 export type UpstreamEvent =
   | { type: "text"; text: string }
-  | { type: "usage"; usage: AiUsage };
+  | { type: "usage"; usage: AiUsage }
+  /** 上游因 max_tokens 截断：已输出的内容不完整，整份 JSON 通常无法解析。 */
+  | { type: "truncated" };
 
 type UpstreamChunk = {
   choices?: Array<{
@@ -138,9 +140,13 @@ function parseEventBlock(block: string): Array<UpstreamEvent | "done"> {
   }
 
   const events: Array<UpstreamEvent | "done"> = [];
-  const content = chunk.choices?.[0]?.delta?.content;
+  const choice = chunk.choices?.[0];
+  const content = choice?.delta?.content;
   if (typeof content === "string" && content.length > 0) {
     events.push({ type: "text", text: content });
+  }
+  if (choice?.finish_reason === "length") {
+    events.push({ type: "truncated" });
   }
 
   if (chunk.usage) {

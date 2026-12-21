@@ -9,9 +9,15 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    ".app-runtime/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 本地工具产物、下载的浏览器配置与打包材料不是项目源码
+    ".tools/**",
+    ".screenshots/**",
+    "提交材料/**",
+    "pptwork/**",
   ]),
 ]);
 

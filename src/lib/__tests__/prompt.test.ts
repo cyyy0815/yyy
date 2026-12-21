@@ -89,6 +89,20 @@ describe("buildUserPrompt", () => {
     expect(prompt).not.toContain("example.com");
     expect(prompt).not.toContain("jobs@example.com");
   });
+
+  it("目标岗位与工作年限里的联系方式也会被过滤", () => {
+    const prompt = buildUserPrompt(
+      coverRequest({
+        role: "前端工程师 me@example.com 13800000000",
+        years: "3 年 https://example.com/resume",
+      }),
+    );
+    expect(prompt).toContain("目标岗位：前端工程师");
+    expect(prompt).toContain("工作年限：3 年");
+    expect(prompt).not.toContain("me@example.com");
+    expect(prompt).not.toContain("13800000000");
+    expect(prompt).not.toContain("example.com");
+  });
 });
 
 describe("buildChatPayload", () => {

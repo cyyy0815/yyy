@@ -72,7 +72,7 @@ export function buildPlan({
       id: "auto_apply",
       title: "自动投递",
       rationale:
-        "材料确认后交给浏览器扩展：在岗位页点击投递入口、填表并提交（需要扩展在线，遇登录/验证码会暂停）",
+        "材料确认后交给浏览器扩展：在岗位页点击投递入口并填表，默认不自动提交（需要扩展在线，遇登录/验证码会暂停）",
       requiresAi: false,
       needsConfirm: true,
     },

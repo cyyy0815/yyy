@@ -7,6 +7,7 @@
 const DEFAULT_APP_URL = "http://localhost:3000";
 const DELIVER_ATTEMPTS = 12;
 const DELIVER_INTERVAL_MS = 400;
+const APP_SCRIPT_ID = "resume-workshop-app";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const AUTO_APPLY_HOSTS = [
@@ -19,17 +20,134 @@ const AUTO_APPLY_HOSTS = [
   "jobs.51job.com",
 ];
 // 批量自动投递复用一个岗位标签页，避免一次打开几十个标签。
+// 同时写入 storage.session：MV3 service worker 空闲休眠重启后仍能复用原标签页。
+const APPLY_TAB_KEY = "applyTabId";
 let applyTabId = null;
+
+async function loadApplyTabId() {
+  if (applyTabId !== null) return applyTabId;
+  try {
+    const stored = await chrome.storage.session.get(APPLY_TAB_KEY);
+    applyTabId =
+      typeof stored[APPLY_TAB_KEY] === "number" ? stored[APPLY_TAB_KEY] : null;
+  } catch {
+    applyTabId = null;
+  }
+  return applyTabId;
+}
+
+async function saveApplyTabId(id) {
+  applyTabId = id;
+  try {
+    await chrome.storage.session.set({ [APPLY_TAB_KEY]: id });
+  } catch {
+    // storage.session 不可用时只保留内存值。
+  }
+}
+
+async function clearApplyTabId() {
+  applyTabId = null;
+  try {
+    await chrome.storage.session.remove(APPLY_TAB_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 async function getAppUrl() {
   const { appUrl } = await chrome.storage.local.get("appUrl");
   return (appUrl || DEFAULT_APP_URL).replace(/\/+$/, "");
 }
 
+/** 只比较协议 + 主机 + 端口，避免 `http://localhost:3000.evil.com` 这类前缀绕过。 */
+function parseOrigin(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return url.origin;
+  } catch {
+    return "";
+  }
+}
+
+function sameOrigin(value, appUrl) {
+  const origin = parseOrigin(value);
+  return Boolean(origin) && origin === parseOrigin(appUrl);
+}
+
+/** 静态 content_scripts 覆盖的地址；这些地址无需动态注册（重复注入会注册两份监听）。 */
+function isStaticAppOrigin(appUrl) {
+  try {
+    const url = new URL(appUrl);
+    return (
+      url.hostname === "localhost" ||
+      url.hostname === "127.0.0.1" ||
+      url.origin === "https://yyy-sandy.vercel.app"
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Chrome 匹配模式不接受端口号，http/https 匹配模式会覆盖该主机的所有端口。 */
+function appOriginPattern(appUrl) {
+  try {
+    const url = new URL(appUrl);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return `${url.protocol}//${url.hostname}/*`;
+  } catch {
+    return "";
+  }
+}
+
+async function removeDynamicAppScript() {
+  if (!chrome.scripting) return;
+  try {
+    await chrome.scripting.unregisterContentScripts({ ids: [APP_SCRIPT_ID] });
+  } catch {
+    // 没有注册过时忽略。
+  }
+}
+
+/**
+ * 自定义部署域名（Docker / 自有服务器 / Cloudflare Tunnel 等）不在 manifest 的静态
+ * content_scripts 里：用户保存应用地址并授权该域名后，在这里动态注册脚本。
+ */
+async function ensureAppContentScript(appUrl) {
+  if (!chrome.scripting || !chrome.permissions) return;
+  if (isStaticAppOrigin(appUrl)) {
+    await removeDynamicAppScript();
+    return;
+  }
+  const pattern = appOriginPattern(appUrl);
+  if (!pattern) return;
+  try {
+    const granted = await chrome.permissions.contains({ origins: [pattern] });
+    if (!granted) return;
+    const script = {
+      id: APP_SCRIPT_ID,
+      matches: [pattern],
+      js: ["content-app.js"],
+      runAt: "document_idle",
+      persistAcrossSessions: true,
+    };
+    const existing = await chrome.scripting.getRegisteredContentScripts({
+      ids: [APP_SCRIPT_ID],
+    });
+    if (existing.length > 0) {
+      await chrome.scripting.updateContentScripts([script]);
+    } else {
+      await chrome.scripting.registerContentScripts([script]);
+    }
+  } catch {
+    // 扩展 API 不可用或注册失败时忽略：静态域名与其它功能不受影响。
+  }
+}
+
 async function findAppTab(appUrl) {
   const tabs = await chrome.tabs.query({});
   return (
-    tabs.find((tab) => tab.url && tab.url.startsWith(appUrl)) ?? null
+    tabs.find((tab) => tab.url && sameOrigin(tab.url, appUrl)) ?? null
   );
 }
 
@@ -166,17 +284,18 @@ async function waitForAutoApplyScript(tabId, timeoutMs = 12000) {
 }
 
 async function ensureApplyTab(url) {
-  if (applyTabId !== null) {
+  const existingId = await loadApplyTabId();
+  if (existingId !== null) {
     try {
-      const tab = await chrome.tabs.get(applyTabId);
+      const tab = await chrome.tabs.get(existingId);
       await chrome.tabs.update(tab.id, { url, active: true });
       return tab.id;
     } catch {
-      applyTabId = null;
+      await clearApplyTabId();
     }
   }
   const tab = await chrome.tabs.create({ url, active: true });
-  applyTabId = tab.id;
+  await saveApplyTabId(tab.id);
   return tab.id;
 }
 
@@ -266,9 +385,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message?.type === "set-app-url") {
     const url = typeof message.url === "string" ? message.url.trim() : "";
+    const next = url || DEFAULT_APP_URL;
     chrome.storage.local
-      .set({ appUrl: url || DEFAULT_APP_URL })
-      .then(() => sendResponse({ ok: true }));
+      .set({ appUrl: next })
+      .then(async () => {
+        await ensureAppContentScript(next);
+        sendResponse({ ok: true });
+      });
     return true;
   }
 
@@ -276,7 +399,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       const appUrl = await getAppUrl();
       const senderUrl = sender && sender.tab && sender.tab.url;
-      if (!senderUrl || !senderUrl.startsWith(appUrl)) {
+      if (!senderUrl || !sameOrigin(senderUrl, appUrl)) {
         return autoApplyFail(
           (message.task && message.task.taskId) || "",
           "failed",
@@ -289,4 +412,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   return false;
+});
+
+// 扩展更新或浏览器重启后，按已保存的应用地址恢复动态内容脚本。
+chrome.runtime.onInstalled.addListener(() => {
+  getAppUrl().then(ensureAppContentScript);
+});
+chrome.runtime.onStartup.addListener(() => {
+  getAppUrl().then(ensureAppContentScript);
 });

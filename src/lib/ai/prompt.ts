@@ -216,9 +216,13 @@ export function buildUserPrompt(input: AiGenerateRequest): string {
         ? `${MODE_LABELS[input.mode]} / ${MODE_LABELS_EN[input.mode]}`
         : MODE_LABELS[input.mode];
 
+  // 目标岗位 / 年限同样可能被写入邮箱、手机号或链接，发送前统一过滤。
+  const role = stripContactInfo(input.role);
+  const years = stripContactInfo(input.years);
+
   return [
-    `${label("目标岗位", "Target role")}：${input.role || "未填写"}`,
-    `${label("工作年限", "Years of experience")}：${input.years || "未填写"}`,
+    `${label("目标岗位", "Target role")}：${role || "未填写"}`,
+    `${label("工作年限", "Years of experience")}：${years || "未填写"}`,
     `${label("风格", "Tone")}：${tone}`,
     ...(isCover ? [] : [`${label("模式", "Mode")}：${mode}`]),
     ...(jd ? [`${label("参考 JD", "Reference JD")}：`, `<jd>${jd}</jd>`] : []),

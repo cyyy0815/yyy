@@ -227,6 +227,17 @@ async function cacheFirst(request, cacheName) {
   return response;
 }
 
+// runtime 缓存只增不减会随使用累积；超过上限时按插入顺序淘汰最旧的条目。
+const MAX_RUNTIME_ENTRIES = 80;
+
+async function trimCache(cache, maxEntries) {
+  const keys = await cache.keys();
+  if (keys.length <= maxEntries) return;
+  await Promise.all(
+    keys.slice(0, keys.length - maxEntries).map((key) => cache.delete(key)),
+  );
+}
+
 async function staleWhileRevalidate(request, cacheName) {
   const cached = await caches.match(request);
 
@@ -235,6 +246,7 @@ async function staleWhileRevalidate(request, cacheName) {
       if (response.ok) {
         const cache = await caches.open(cacheName);
         await cache.put(request, response.clone());
+        await trimCache(cache, MAX_RUNTIME_ENTRIES);
       }
       return response;
     })

@@ -190,9 +190,43 @@ document.getElementById("copy").addEventListener("click", async () => {
 });
 
 document.getElementById("saveUrl").addEventListener("click", async () => {
-  const url = $("appUrl").value.trim();
+  const raw = $("appUrl").value.trim();
+  const url = raw.replace(/\/+$/, "");
+  let pattern = "";
+  if (url) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        throw new Error("protocol");
+      }
+      // Chrome 匹配模式不能写端口，授权与注入会覆盖该主机的全部端口。
+      pattern = `${parsed.protocol}//${parsed.hostname}/*`;
+    } catch {
+      setResult("应用地址格式不正确，例如 http://localhost:3000", "error");
+      return;
+    }
+  }
+
+  if (pattern) {
+    let granted = false;
+    try {
+      granted = await chrome.permissions.request({ origins: [pattern] });
+    } catch {
+      granted = false;
+    }
+    if (!granted) {
+      setResult(
+        "未授予该域名的访问权限：发送岗位与自动投递需要扩展能访问这个地址",
+        "error",
+      );
+      return;
+    }
+  }
+
   await chrome.runtime.sendMessage({ type: "set-app-url", url });
-  setResult("应用地址已保存", "ok");
+  const saved = await chrome.runtime.sendMessage({ type: "get-app-url" });
+  $("appUrl").value = saved || url || "http://localhost:3000";
+  setResult("应用地址已保存，刷新简历工坊页面后生效", "ok");
 });
 
 (async () => {

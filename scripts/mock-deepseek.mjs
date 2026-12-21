@@ -11,7 +11,8 @@
  * 环境变量：
  *   MOCK_PORT=8787        监听端口
  *   MOCK_DELAY_MS=25      每个字符的间隔
- *   MOCK_FAIL=429         强制失败（401 / 429 / 500 / hang / slow）
+ *   MOCK_FAIL=429         强制失败（401 / 429 / 500 / hang / slow / length）
+ *                         length 模拟 max_tokens 截断（finish_reason=length）
  */
 import { createServer } from "node:http";
 
@@ -111,7 +112,7 @@ function readBody(req, limit = 64 * 1024) {
   });
 }
 
-function streamText(res, text, includeUsage) {
+function streamText(res, text, includeUsage, finishReason = "stop") {
   res.writeHead(200, {
     "Content-Type": "text/event-stream; charset=utf-8",
     "Cache-Control": "no-cache, no-transform",
@@ -141,7 +142,7 @@ function streamText(res, text, includeUsage) {
     }
     if (index >= text.length) {
       clearInterval(timer);
-      res.write(chunk({}, "stop"));
+      res.write(chunk({}, finishReason));
       if (includeUsage) {
         res.write(
           `data: ${JSON.stringify({
@@ -204,12 +205,23 @@ const server = createServer(async (req, res) => {
     `POST /chat/completions stream=${body.stream === true} chars=${text.length}`,
   );
 
+  const finishReason = FAIL === "length" ? "length" : "stop";
+
   if (FAIL === "slow") {
-    setTimeout(() => streamText(res, text, body.stream_options?.include_usage), 3000);
+    setTimeout(
+      () =>
+        streamText(
+          res,
+          text,
+          body.stream_options?.include_usage,
+          finishReason,
+        ),
+      3000,
+    );
     return;
   }
 
-  streamText(res, text, body.stream_options?.include_usage);
+  streamText(res, text, body.stream_options?.include_usage, finishReason);
 });
 
 server.listen(PORT, "127.0.0.1", () => {

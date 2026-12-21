@@ -61,20 +61,20 @@ export function ResumePreview({
     return () => observer.disconnect();
   }, []);
 
-  // 按打印内容区高度计算页数；手动分页符导致的空隙不计入，因此显示「约」
+  // 按打印内容区高度计算页数；手动分页符导致的空隙不计入，因此显示「约」。
+  // 观察外框而不是 .resume-paper：模板分包按需加载，内容稍后才挂载，外框高度变化时会重新计算。
   useEffect(() => {
     const paper = paperRef.current;
     if (!paper) return;
-    const target = paper.querySelector<HTMLElement>(".resume-paper");
-    if (!target) return;
 
     const update = () => {
-      setLayout(paginate(target.scrollHeight, forcedBreaks));
+      const target = paper.querySelector<HTMLElement>(".resume-paper");
+      setLayout(paginate(target ? target.scrollHeight : paper.scrollHeight, forcedBreaks));
     };
 
     update();
     const observer = new ResizeObserver(update);
-    observer.observe(target);
+    observer.observe(paper);
     return () => observer.disconnect();
   }, [template, forcedBreaks]);
 

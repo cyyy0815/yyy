@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   APPLICATION_STATUSES,
   applicationStatusLabel,
+  countDueFollowUps,
   createEmptyApplication,
+  followUpStatus,
   normalizeApplication,
   normalizeApplicationDate,
   normalizeApplications,
@@ -22,6 +24,7 @@ function validApplication(
     jd: " 熟悉 React ",
     coverLetter: " 尊敬的招聘负责人： ",
     note: " 周三面试 ",
+    autoApplyLog: " 已填：姓名 ",
     resumeTitle: " 前端主简历 ",
     appliedAt: "2026-10-01",
     nextActionAt: "2026-10-08",
@@ -43,6 +46,7 @@ describe("normalizeApplication", () => {
       jd: "熟悉 React",
       coverLetter: "尊敬的招聘负责人：",
       note: "周三面试",
+      autoApplyLog: "已填：姓名",
       resumeTitle: "前端主简历",
       appliedAt: "2026-10-01",
       nextActionAt: "2026-10-08",
@@ -137,5 +141,46 @@ describe("application helpers", () => {
     expect(normalizeApplicationDate("2025-02-29")).toBe("");
     expect(normalizeApplicationDate("2026-04-31")).toBe("");
     expect(normalizeApplicationDate(" 2026-10-28 ")).toBe("2026-10-28");
+  });
+});
+
+describe("followUpStatus", () => {
+  const now = new Date(2026, 11, 21, 15, 30); // 本地时间 2026-12-21
+
+  it("今天到期、已逾期与未来日期", () => {
+    expect(
+      followUpStatus({ nextActionAt: "2026-12-21", status: "applied" }, now),
+    ).toEqual({ kind: "today", days: 0, label: "今天跟进" });
+    expect(
+      followUpStatus({ nextActionAt: "2026-12-18", status: "interview" }, now),
+    ).toEqual({ kind: "overdue", days: 3, label: "已逾期 3 天" });
+    expect(
+      followUpStatus({ nextActionAt: "2026-12-22", status: "applied" }, now),
+    ).toBeNull();
+    expect(
+      followUpStatus({ nextActionAt: "", status: "applied" }, now),
+    ).toBeNull();
+  });
+
+  it("已录用 / 未通过与坏日期不提醒", () => {
+    expect(
+      followUpStatus({ nextActionAt: "2026-12-21", status: "offer" }, now),
+    ).toBeNull();
+    expect(
+      followUpStatus({ nextActionAt: "2026-12-21", status: "rejected" }, now),
+    ).toBeNull();
+    expect(
+      followUpStatus({ nextActionAt: "2026-02-30", status: "applied" }, now),
+    ).toBeNull();
+  });
+
+  it("统计需要跟进的投递条数", () => {
+    const list = normalizeApplications([
+      validApplication({ id: "a", nextActionAt: "2026-12-20", status: "applied" }),
+      validApplication({ id: "b", nextActionAt: "2026-12-21", status: "wishlist" }),
+      validApplication({ id: "c", nextActionAt: "2026-12-25", status: "interview" }),
+      validApplication({ id: "d", nextActionAt: "2026-12-01", status: "rejected" }),
+    ]);
+    expect(countDueFollowUps(list, now)).toBe(2);
   });
 });

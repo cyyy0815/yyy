@@ -1,4 +1,5 @@
 import {
+  applicationStatusLabel,
   safeApplicationUrl,
   type JobApplication,
 } from "./applications";
@@ -79,6 +80,12 @@ export function canAutoApply(application: JobApplication): {
   ok: boolean;
   reason: string;
 } {
+  if (application.status !== "wishlist") {
+    return {
+      ok: false,
+      reason: `这条投递记录已经是「${applicationStatusLabel(application.status)}」，避免重复投递；如需重新投递，请先在投递看板把状态改回「想投」`,
+    };
+  }
   if (!safeApplicationUrl(application.applyUrl)) {
     return { ok: false, reason: "岗位链接缺失，请在投递记录的「编辑」里补上" };
   }

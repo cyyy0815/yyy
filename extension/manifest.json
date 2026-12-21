@@ -3,7 +3,8 @@
   "name": "简历工坊 · JD 助手",
   "version": "0.3.0",
   "description": "抓取岗位描述发送到简历工坊；支持自动填表与半自动投递。",
-  "permissions": ["storage", "tabs"],
+  "permissions": ["storage", "tabs", "scripting"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "host_permissions": [
     "http://localhost/*",
     "http://127.0.0.1/*",

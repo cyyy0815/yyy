@@ -8,7 +8,9 @@ import { useApplications } from "@/hooks/useApplications";
 import {
   APPLICATION_STATUSES,
   applicationStatusLabel,
+  countDueFollowUps,
   createEmptyApplication,
+  followUpStatus,
   safeApplicationUrl,
   sortApplications,
   type ApplicationStatus,
@@ -72,6 +74,7 @@ function Card({
   onUseJd: () => void;
 }) {
   const style = STATUS_STYLES[application.status];
+  const followUp = followUpStatus(application);
   const meta = [
     application.city,
     application.appliedAt ? `投于 ${application.appliedAt}` : "",
@@ -106,8 +109,25 @@ function Card({
       ) : null}
 
       {application.nextActionAt ? (
-        <p className="mt-2 rounded-lg bg-zinc-50 px-2 py-1.5 text-[10.5px] text-zinc-600">
-          下一步：{application.nextActionAt}
+        <p
+          data-qa="application-next-action"
+          className={`mt-2 flex flex-wrap items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10.5px] ${
+            followUp
+              ? followUp.kind === "overdue"
+                ? "bg-red-50 text-red-700"
+                : "bg-amber-50 text-amber-800"
+              : "bg-zinc-50 text-zinc-600"
+          }`}
+        >
+          <span>下一步：{application.nextActionAt}</span>
+          {followUp ? (
+            <span
+              data-qa="application-follow-up-badge"
+              className="rounded-full bg-white/70 px-1.5 py-0.5 font-medium ring-1 ring-current/20"
+            >
+              {followUp.label}
+            </span>
+          ) : null}
         </p>
       ) : null}
 
@@ -166,6 +186,19 @@ function Card({
               </p>
               <p className="mt-1 whitespace-pre-wrap text-[11.5px] leading-5 text-zinc-600">
                 {application.note}
+              </p>
+            </div>
+          ) : null}
+          {application.autoApplyLog ? (
+            <div>
+              <p className="text-[10px] font-medium tracking-wide text-zinc-500">
+                最近自动投递
+              </p>
+              <p
+                data-qa="application-auto-apply-log"
+                className="mt-1 whitespace-pre-wrap text-[11.5px] leading-5 text-zinc-600"
+              >
+                {application.autoApplyLog}
               </p>
             </div>
           ) : null}
@@ -239,6 +272,11 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
           applications.filter((application) => application.status === status.id),
         ),
       })),
+    [applications],
+  );
+
+  const dueFollowUps = useMemo(
+    () => countDueFollowUps(applications),
     [applications],
   );
 
@@ -366,6 +404,15 @@ export function ApplicationBoard({ resumeTitle }: { resumeTitle: string }) {
           </Button>
         </div>
 
+        {dueFollowUps > 0 ? (
+          <p
+            role="status"
+            data-qa="application-follow-up-summary"
+            className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-[11.5px] text-amber-800"
+          >
+            有 {dueFollowUps} 条投递需要跟进（今天到期或已逾期），已在卡片上标出。
+          </p>
+        ) : null}
         {notice ? (
           <p
             role="status"

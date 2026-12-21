@@ -230,9 +230,13 @@ export function buildFullResumeUserPrompt(input: AiFullResumeRequest): string {
         ? `${TONE_LABELS[input.tone]} / ${TONE_LABELS_EN[input.tone]}`
         : TONE_LABELS[input.tone];
 
+  // 目标岗位 / 年限同样可能被写入邮箱、手机号或链接，发送前统一过滤。
+  const role = stripContactInfo(input.role);
+  const years = stripContactInfo(input.years);
+
   return [
-    `${label("目标岗位", "Target role")}：${input.role || "未填写"}`,
-    `${label("工作年限", "Years of experience")}：${input.years || "未填写"}`,
+    `${label("目标岗位", "Target role")}：${role || "未填写"}`,
+    `${label("工作年限", "Years of experience")}：${years || "未填写"}`,
     `${label("风格", "Tone")}：${tone}`,
     ...(jd ? [`${label("参考 JD", "Reference JD")}：`, `<jd>${jd}</jd>`] : []),
     `${label("个人经历自述", "Experience brief")}：`,

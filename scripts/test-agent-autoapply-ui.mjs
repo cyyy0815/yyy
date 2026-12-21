@@ -120,6 +120,24 @@ console.log(
 );
 
 await page.evaluate(() => document.querySelector('[data-qa="agent-run-auto_apply"]')?.click());
+await page.waitForSelector('[data-qa="agent-auto-apply-confirm-panel"]', { timeout: 4000 });
+const confirmDefaults = await page.evaluate(() => ({
+  hasPanel: Boolean(document.querySelector('[data-qa="agent-auto-apply-confirm-panel"]')),
+  autoSubmitChecked: document.querySelector('[data-qa="agent-auto-apply-submit"]')?.checked,
+}));
+console.log(
+  confirmDefaults.hasPanel && confirmDefaults.autoSubmitChecked === false
+    ? "PASS 自动投递先展示确认面板，默认不自动提交"
+    : "FAIL 自动投递确认面板默认值",
+);
+await page.evaluate(() => {
+  const box = document.querySelector('[data-qa="agent-auto-apply-submit"]');
+  if (box && !box.checked) box.click();
+});
+await new Promise((r) => setTimeout(r, 100));
+await page.evaluate(() =>
+  document.querySelector('[data-qa="agent-auto-apply-confirm"]')?.click(),
+);
 await new Promise((r) => setTimeout(r, 1500));
 const afterRun = await page.evaluate(() => {
   const stored = JSON.parse(localStorage.getItem("resume-workshop:applications:v1") || "[]");

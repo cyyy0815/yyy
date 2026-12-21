@@ -9,7 +9,7 @@ AI 路由需要 Node.js 运行时，因此**不能用纯静态导出**（GitHub 
 | 变量 | 必填 | 说明 |
 |---|---|---|
 | `DEEPSEEK_API_KEY` | 是（AI 功能） | 服务端调用模型用的 Key，**不要**加 `NEXT_PUBLIC_` 前缀 |
-| `DEEPSEEK_MODEL` | 否 | 默认 `deepseek-chat` |
+| `DEEPSEEK_MODEL` | 否 | 默认 `deepseek-flash` |
 | `DEEPSEEK_BASE_URL` | 否 | 默认官方接口地址 |
 | `NEXT_PUBLIC_SITE_URL` | 否 | 公网地址，用于 canonical / sitemap / OG 分享图；在**构建时**生效 |
 | `TRUSTED_PROXY_HOPS` | 否 | 取自 `X-Forwarded-For` 右侧的可信代理层数，默认 `1`；`CDN + Nginx` 两层填 `2` |
@@ -119,6 +119,13 @@ Render、Railway、Fly.io、Koyeb、Zeabur 等任意支持 Node 的平台都可�
 - Node 版本：20+（推荐 24）
 - 环境变量：`DEEPSEEK_API_KEY` 必填，其余可选
 - 平台注入的 `GITHUB_SHA` / 自填 `BUILD_SHA` 会自动进入 `build-sha`
+
+## 浏览器扩展与自定义域名
+
+`extension/` 的静态内容脚本只覆盖本地地址（`http://localhost` / `http://127.0.0.1`）与 `https://yyy-sandy.vercel.app`。
+使用 Docker、自有域名或 Cloudflare Tunnel 部署时，在扩展弹窗「应用地址」填写你的地址并保存，按浏览器提示授权该域名后**刷新简历工坊页面**即可发送岗位与自动投递；扩展会按 `origin` 精确校验来源，并移除旧地址的动态脚本。
+
+自动投递默认**只填写表单、不自动提交**，需要时在确认面板勾选「自动点击提交」；已经标记为「已投 / 面试中 / Offer / 未通过」的记录会被拦截，避免重复投递。
 
 ## 部署后自检
 

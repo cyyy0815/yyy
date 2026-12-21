@@ -73,6 +73,29 @@ describe("parseSseStream", () => {
     expect(events).toEqual([{ type: "text", text: "正文" }]);
   });
 
+  it("finish_reason=length 时输出 truncated 事件，提示内容被截断", async () => {
+    const events = await collect([
+      'data: {"choices":[{"delta":{"content":"前"}}]}\n\n',
+      'data: {"choices":[{"delta":{},"finish_reason":"length"}]}\n\n',
+      "data: [DONE]\n\n",
+    ]);
+
+    expect(events).toEqual([
+      { type: "text", text: "前" },
+      { type: "truncated" },
+    ]);
+  });
+
+  it("正常 stop / tool_calls 结束不产生 truncated 事件", async () => {
+    const events = await collect([
+      'data: {"choices":[{"delta":{"content":"完整"}}]}\n\n',
+      'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
+      "data: [DONE]\n\n",
+    ]);
+
+    expect(events).toEqual([{ type: "text", text: "完整" }]);
+  });
+
   it("[DONE] 之后不再读取后续事件", async () => {
     const events = await collect([
       'data: {"choices":[{"delta":{"content":"前"}}]}\n\n',

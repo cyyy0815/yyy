@@ -37,7 +37,7 @@ export const TOOL_SPECS: Record<
     requiresAi: false,
     needsConfirm: true,
     description:
-      "把已确认的简历与求职信交给浏览器扩展，在岗位页点击投递入口、填表并提交（需要扩展在线）",
+      "把已确认的简历与求职信交给浏览器扩展，在岗位页点击投递入口并填表；默认只填表，勾选后才提交（需要扩展在线）",
   },
 };
 

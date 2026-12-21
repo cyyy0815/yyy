@@ -48,6 +48,24 @@ const VALID = {
   skills: ["React", "TypeScript", "react", "Node.js"],
 };
 
+describe("buildFullResumePayload", () => {
+  it("目标岗位与工作年限里的联系方式会被过滤", () => {
+    const payload = buildFullResumePayload("mock-model", {
+      brief: "3 年前端经验，主导中后台重构",
+      role: "前端工程师 me@example.com 13800000000",
+      years: "3 年 https://example.com/resume",
+      tone: "professional",
+      language: "zh",
+    });
+    const content = payload.messages[1].content;
+    expect(content).toContain("目标岗位：前端工程师");
+    expect(content).toContain("工作年限：3 年");
+    expect(content).not.toContain("me@example.com");
+    expect(content).not.toContain("13800000000");
+    expect(content).not.toContain("example.com");
+  });
+});
+
 describe("parseFullResumeOutput", () => {
   it("解析带代码围栏的 JSON 并生成完整简历", () => {
     const result = parseFullResumeOutput(

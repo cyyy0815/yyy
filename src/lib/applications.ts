@@ -27,6 +27,8 @@ export type JobApplication = {
   applyUrl: string;
   coverLetter: string;
   note: string;
+  /** 最近一次自动投递的执行记录（结果、已填字段与点击轨迹）；由 Agent 自动写入。 */
+  autoApplyLog: string;
   /** 投递时使用的简历标题，便于区分版本。 */
   resumeTitle: string;
   /** YYYY-MM-DD；空字符串表示未填写。 */
@@ -45,6 +47,7 @@ const LIMITS = {
   applyUrl: 1000,
   coverLetter: 12000,
   note: 4000,
+  autoApplyLog: 4000,
   resumeTitle: 60,
 } as const;
 
@@ -126,6 +129,7 @@ export function createEmptyApplication(
     applyUrl: "",
     coverLetter: "",
     note: "",
+    autoApplyLog: "",
     resumeTitle: asText(resumeTitle, LIMITS.resumeTitle).trim(),
     appliedAt: "",
     nextActionAt: "",
@@ -147,6 +151,7 @@ export function normalizeApplication(input: unknown): JobApplication | null {
   const jd = asText(input.jd, LIMITS.jd).trim();
   const coverLetter = asText(input.coverLetter, LIMITS.coverLetter).trim();
   const note = asText(input.note, LIMITS.note).trim();
+  const autoApplyLog = asText(input.autoApplyLog, LIMITS.autoApplyLog).trim();
   if (!company && !role && !jd && !coverLetter && !note) return null;
 
   const createdAt = asTimestamp(input.createdAt) || Date.now();
@@ -162,6 +167,7 @@ export function normalizeApplication(input: unknown): JobApplication | null {
     applyUrl: safeApplicationUrl(input.applyUrl),
     coverLetter,
     note,
+    autoApplyLog,
     resumeTitle: asText(input.resumeTitle, LIMITS.resumeTitle).trim(),
     appliedAt: normalizeApplicationDate(input.appliedAt),
     nextActionAt: normalizeApplicationDate(input.nextActionAt),
@@ -190,6 +196,52 @@ export function sortApplications(
   applications: JobApplication[],
 ): JobApplication[] {
   return [...applications].sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export type FollowUpStatus = {
+  kind: "overdue" | "today";
+  /** 逾期天数；今天到期为 0。 */
+  days: number;
+  label: string;
+};
+
+function parseLocalDate(value: string): Date | null {
+  const normalized = normalizeApplicationDate(value);
+  if (!normalized) return null;
+  const [year, month, day] = normalized.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+/**
+ * 跟进提醒：只对仍在推进中的记录（未通过 / Offer 之外）提示今天或逾期的下一步日期。
+ * 按本地日期比较，避免时区把「今天」算成昨天。
+ */
+export function followUpStatus(
+  application: Pick<JobApplication, "nextActionAt" | "status">,
+  now: Date = new Date(),
+): FollowUpStatus | null {
+  if (application.status === "offer" || application.status === "rejected") {
+    return null;
+  }
+  const due = parseLocalDate(application.nextActionAt);
+  if (!due) return null;
+
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const diffDays = Math.round(
+    (due.getTime() - today.getTime()) / (24 * 60 * 60 * 1000),
+  );
+  if (diffDays > 0) return null;
+  if (diffDays === 0) return { kind: "today", days: 0, label: "今天跟进" };
+  const overdue = -diffDays;
+  return { kind: "overdue", days: overdue, label: `已逾期 ${overdue} 天` };
+}
+
+export function countDueFollowUps(
+  applications: JobApplication[],
+  now: Date = new Date(),
+): number {
+  return applications.filter((application) => followUpStatus(application, now))
+    .length;
 }
 
 export function readApplications(): JobApplication[] {
