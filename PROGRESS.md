@@ -1459,14 +1459,14 @@ docs/eval-report.md             ✅ 生成物（随仓库提交，便于评审�
 - **离线评测**：新增技能同义词归一（JS / TS / K8s / Golang / Postgres / SpringBoot）与英文事实核对指标，重新生成 `docs/eval-report.md`
 - **限流**：AI 接口按接口名（generate / full / plan / probe）分桶限流，互不挤占额度；支持可选 Upstash Redis REST 共享计数（`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`，未配置或失败回退内存）
 - **跟进体验**：投递编辑提供「明天 / 3 天后 / 1 周后」快捷日期与清除；跟进日历事件带当天 9 点 VALARM 提醒
-- **批量自动投递**：待投清单可勾选多条带岗位链接的「想投」记录（全选 / 逐条），确认后依次用扩展填表（固定只填表不提交，可随时停止）；扩展桥接抽到 `useAutoApplyBridge` 供 Agent 与批量共用；结果与轨迹写入 autoApplyLog 并在行内显示
+- **批量自动投递**：待投清单可勾选多条带岗位链接的「想投」记录（全选 / 逐条），确认后依次用扩展填表（固定只填表不提交，可随时停止）；扩展桥接抽到 `useAutoApplyBridge` 供 Agent 与批量共用；结果与轨迹写入 autoApplyLog 并在行内显示；组件卸载时中止等待中的扩展调用
 - **交互**：原生 `window.confirm` / `window.prompt` 全部替换为统一 `ConfirmDialog`（`useConfirm` / `usePrompt`），覆盖 AppShell、投递看板、待投清单与技能分组；`qa.mjs` 同步改为操作统一弹窗
 - **拆分**：`JobAgentPanel` 的自动投递状态机抽到 `useAutoApply`，界面抽到 `AutoApplyStepContent`（1209 → 773 行）；补 ApplicationBoard / JobQueuePanel / JdMatcher / AtsExportDialog / CoverLetterWriter / JobsPanel 组件测试；扩展弹窗显示应用页面连接与域名授权状态
 - **工程**：ESLint 忽略 `.tools`、`.app-runtime` 等本地产物目录；新增 Dependabot 配置；`mock-deepseek` 支持 `MOCK_FAIL=length`；接入 @vitest/coverage-v8 并设覆盖率门槛（语句 70% / 分支 62% / 函数 74% / 行 74%，CI 运行覆盖率）；AppShell 抽离标签页 / 模板 / 页码 / 提示条 hooks 到 `useWorkspacePreferences`；投递看板支持把下一步日期导出为 iCalendar（.ics）；文档与测试数对齐
 
 ### 验证
 
-- 单测：50 文件 / 397 用例（新增 JobAgentPanel 组件测试 5、模板按需加载 8、流式路由 4、AI HTTP 工具 12、工作区偏好 hooks 7、跟进提醒 3、跟进日历导出 7、ConfirmDialog 4、ApplicationBoard 6、JobQueuePanel 4、JdMatcher 3、AtsExportDialog 3、CoverLetterWriter 2、JobsPanel 2、截断 2、评测 2 等）；覆盖率 语句 75.5% / 分支 65.9% / 函数 77.0% / 行 78.3%
+- 单测：51 文件 / 400 用例（新增 JobAgentPanel 组件测试 5、模板按需加载 8、ResumePreview 3、流式路由 4、AI HTTP 工具 12、工作区偏好 hooks 7、跟进提醒 3、跟进日历导出 7、ConfirmDialog 4、ApplicationBoard 6、JobQueuePanel 4、JdMatcher 3、AtsExportDialog 3、CoverLetterWriter 2、JobsPanel 2、截断 2、评测 2 等）；覆盖率 语句 75.6% / 分支 65.9% / 函数 77.1% / 行 78.4%
 - `tsc --noEmit`、`npm run lint`（0 error）、`npm run build`（Next 16.5.3）通过
 - `npm run test:extension` 5 / 5；`npm run test:agent-apply` 全部 PASS；完整 `npm run qa` 243 项全部通过；批量自动投递组件测试模拟扩展 hello / needs_user / 停止等待
 - mock `MOCK_FAIL=length` 实测 `/api/ai/generate` 与 `/api/ai/full` 返回截断错误；浏览器实测 8 套模板切换与看板跟进提醒正常

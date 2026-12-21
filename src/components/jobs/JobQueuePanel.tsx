@@ -95,6 +95,15 @@ export function JobQueuePanel({
   const batchStopRef = useRef(false);
   const batchAbortRef = useRef<AbortController | null>(null);
 
+  // 组件卸载时停止尚未完成的批量投递等待。
+  useEffect(
+    () => () => {
+      batchStopRef.current = true;
+      batchAbortRef.current?.abort();
+    },
+    [],
+  );
+
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), 3000);

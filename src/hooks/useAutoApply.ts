@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApplications } from "@/hooks/useApplications";
 import { useAutoApplyBridge } from "@/hooks/useAutoApplyBridge";
 import type {
@@ -310,6 +310,9 @@ export function useAutoApply({
       updateApplications,
     ],
   );
+
+  // 面板卸载时结束等待，避免异步结果继续写状态或投递记录。
+  useEffect(() => () => applyAbortRef.current?.abort(), []);
 
   const cancelWait = useCallback(() => {
     applyAbortRef.current?.abort();
