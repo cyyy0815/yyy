@@ -257,8 +257,19 @@ const MAX_TOKENS: Record<AiSection, number> = {
   summary: 700,
   experience: 1500,
   project: 1500,
-  cover: 1200,
+  // 求职信篇幅长，且 completion_tokens 包含 reasoning_content；
+  // 1200 会被 reasoning 挤占后触发 finish_reason=length 截断。
+  cover: 2500,
 };
+
+/** 双语求职信要输出中英两份正文，预算再翻倍。 */
+export function maxTokensFor(
+  section: AiSection,
+  language: AiLanguage = "zh",
+): number {
+  if (section === "cover" && language === "bilingual") return 4500;
+  return MAX_TOKENS[section];
+}
 
 export function buildChatPayload(model: string, input: AiGenerateRequest) {
   return {
@@ -268,7 +279,7 @@ export function buildChatPayload(model: string, input: AiGenerateRequest) {
     // deepseek-flash 默认 high effort，会把 token 预算耗在 reasoning_content 上；
     // 简历写作不需要深推理，降到 low 以降低延迟与成本。
     reasoning_effort: "low",
-    max_tokens: MAX_TOKENS[input.section],
+    max_tokens: maxTokensFor(input.section, input.language),
     stream_options: { include_usage: true },
     messages: buildMessages(input),
   };

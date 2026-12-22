@@ -106,13 +106,32 @@ describe("buildUserPrompt", () => {
 });
 
 describe("buildChatPayload", () => {
-  it("求职信使用 1200 token 预算且保持低推理", () => {
+  it("求职信使用 2500 token 预算且保持低推理", () => {
     const payload = buildChatPayload("mock-model", coverRequest());
-    expect(payload.max_tokens).toBe(1200);
+    expect(payload.max_tokens).toBe(2500);
     expect(payload.stream).toBe(true);
     expect(payload.reasoning_effort).toBe("low");
     expect(payload.messages[0].content).toContain("求职信");
     expect(payload.messages[1].content).toContain("个人素材：");
+  });
+
+  it("双语求职信预留 4500 token，避免中英两份正文被截断", () => {
+    const payload = buildChatPayload(
+      "mock-model",
+      coverRequest({ language: "bilingual" }),
+    );
+    expect(payload.max_tokens).toBe(4500);
+  });
+
+  it("其他板块预算保持不变", () => {
+    expect(
+      buildChatPayload("mock-model", coverRequest({ section: "summary" }))
+        .max_tokens,
+    ).toBe(700);
+    expect(
+      buildChatPayload("mock-model", coverRequest({ section: "experience" }))
+        .max_tokens,
+    ).toBe(1500);
   });
 });
 
