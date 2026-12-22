@@ -12,10 +12,19 @@ import { createEmptyResume, type Resume } from "@/lib/types";
  */
 export const DEMO_TITLE = "小林 · 2026 届前端";
 
-export const DEMO_JOBS: { company: string; role: string; jd: string }[] = [
+export type DemoJob = {
+  company: string;
+  role: string;
+  jd: string;
+  /** 演示岗位的详情页链接（example.com 保留域名，仅用于演示自动投递链路）。 */
+  url: string;
+};
+
+export const DEMO_JOBS: DemoJob[] = [
   {
     company: "星澜科技",
     role: "前端开发工程师（React）",
+    url: "https://example.com/jobs/xinglan-react",
     jd: `岗位职责：
 1. 负责公司 SaaS 产品的前端开发，使用 React + TypeScript 构建可复用组件；
 2. 与设计、后端协作，持续优化页面性能与交互体验。
@@ -28,6 +37,7 @@ export const DEMO_JOBS: { company: string; role: string; jd: string }[] = [
   {
     company: "云图科技",
     role: "前端开发工程师（应届）",
+    url: "https://example.com/jobs/yuntu-frontend",
     jd: `岗位职责：
 1. 参与公司 SaaS 产品的前端开发，负责中后台页面的实现与优化；
 2. 与设计、后端协作，持续改进交互细节与页面性能。
@@ -40,6 +50,7 @@ export const DEMO_JOBS: { company: string; role: string; jd: string }[] = [
   {
     company: "明策数据",
     role: "数据产品前端（校招）",
+    url: "https://example.com/jobs/mingce-data-frontend",
     jd: `工作内容：
 1. 负责数据看板与报表页面的前端开发，把分析结论做成可交互的可视化；
 2. 与数据分析师协作，优化图表交互与加载性能。
@@ -52,6 +63,7 @@ export const DEMO_JOBS: { company: string; role: string; jd: string }[] = [
   {
     company: "海川电商",
     role: "前端开发（Vue 方向）",
+    url: "https://example.com/jobs/haichuan-vue",
     jd: `岗位职责：
 1. 负责商城小程序与运营活动页的前端开发；
 2. 配合后端完成接口联调，优化首屏加载与转化链路。
@@ -64,6 +76,7 @@ export const DEMO_JOBS: { company: string; role: string; jd: string }[] = [
   {
     company: "恒信银行",
     role: "Java 后端开发（校招）",
+    url: "https://example.com/jobs/hengxin-java",
     jd: `岗位职责：
 1. 参与核心业务系统的服务端开发与维护；
 2. 参与接口设计、性能优化与线上问题排查。
@@ -76,6 +89,7 @@ export const DEMO_JOBS: { company: string; role: string; jd: string }[] = [
   {
     company: "远野网络",
     role: "产品经理（校招）",
+    url: "https://example.com/jobs/yuanye-pm",
     jd: `岗位职责：
 1. 负责用户需求调研、竞品分析与 PRD 撰写；
 2. 协调设计、研发推进版本上线，跟踪数据表现。
@@ -168,5 +182,7 @@ export function createDemoApplications(now = Date.now()): JobApplication[] {
     company: job.company,
     role: job.role,
     jd: job.jd,
+    applyUrl: job.url,
+    note: `来源：${job.url}`,
   }));
 }

@@ -36,6 +36,27 @@ describe("parseBridgeLead", () => {
     expect(parseBridgeLead("jd")).toBeNull();
   });
 
+  it("保留合法的岗位链接，丢弃危险协议", () => {
+    expect(
+      parseBridgeLead({
+        company: "某科技",
+        role: "前端",
+        jd: "熟悉 React。",
+        url: "https://www.zhipin.com/job_detail/1.html",
+      }),
+    ).toEqual({
+      company: "某科技",
+      role: "前端",
+      jd: "熟悉 React。",
+      url: "https://www.zhipin.com/job_detail/1.html",
+    });
+    const unsafe = parseBridgeLead({
+      jd: "熟悉 React。",
+      url: "javascript:alert(1)",
+    });
+    expect(unsafe?.url).toBeUndefined();
+  });
+
   it("超长字段会被截断", () => {
     const lead = parseBridgeLead({ jd: "x".repeat(9000), company: "c".repeat(200) });
     expect(lead?.jd).toHaveLength(8000);

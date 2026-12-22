@@ -1471,3 +1471,20 @@ docs/eval-report.md             ✅ 生成物（随仓库提交，便于评审�
 - `tsc --noEmit`、`npm run lint`（0 error）、`npm run build`（Next 16.5.3）通过
 - `npm run test:extension` 5 / 5；`npm run test:agent-apply` 全部 PASS；完整 `npm run qa` 243 项全部通过；批量自动投递组件测试模拟扩展 hello / needs_user / 停止等待
 - mock `MOCK_FAIL=length` 实测 `/api/ai/generate` 与 `/api/ai/full` 返回截断错误；浏览器实测 8 套模板切换与看板跟进提醒正常
+
+---
+
+## 阶段 62（2026-12-22）：岗位链接全链路、演示场景带链接与求职信预算
+
+### 实现
+
+- **岗位链接贯穿**：扩展弹窗 `0.4.0` 抓取详情页时记录当前岗位地址并随 lead 发送；`jobBridge.parseBridgeLead` 用 `safeApplicationUrl` 收敛 `url`；`jobLeads` 支持批量文本单独一行 `链接：https://…`（解析时不混入 JD，导出时写回）；待投清单导入与扩展导入均写入 `applyUrl` 与 `来源：<url>` 备注
+- **采集书签**：`firstHref` 优先取指向职位详情页的链接（按平台路径规则），公司主页等链接仅兜底，并过滤 `javascript:` / `mailto:` / `tel:` / `#`；书签函数内行注释改为块注释，修复 dev 环境压缩成单行后注释吞掉后续代码导致书签失效的问题
+- **演示场景**：`DEMO_JOBS` 6 个岗位补齐 `url`（`example.com` 保留域名），载入演示场景时同步写入 `applyUrl` 与备注；批量导入占位示例增加 `链接：` 行
+- **求职信 token 预算**：`cover` 由 1200 提升到 2500，新增 `maxTokensFor()`，`bilingual` 求职信使用 4500，避免 reasoning 挤占后触发 `finish_reason=length` 截断
+
+### 验证
+
+- 单测：52 文件 / 411 用例（新增 demoScenario 2、书签解析与链接优先 2 等）；`tsc --noEmit`、`eslint` 干净
+- 模拟 BOSS 列表页实测：公司链接排在详情链接之前时，书签仍采到 `/job_detail/` 岗位链接
+- 生产构建 + 完整 `npm run qa` 243 项通过（演示场景 6 条均有 `applyUrl`；粘贴采集的岗位保留 `applyUrl` 与备注）

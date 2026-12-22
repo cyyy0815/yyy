@@ -6,6 +6,20 @@ const fields = {
   jd: $("jd"),
 };
 
+/** 当前抓取的岗位页地址；发送给应用后成为投递记录的 applyUrl。 */
+let capturedUrl = "";
+
+function safeHttpUrl(value) {
+  if (typeof value !== "string") return "";
+  try {
+    const parsed = new URL(value.trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return "";
+    return parsed.href;
+  } catch {
+    return "";
+  }
+}
+
 function setStatus(text) {
   $("status").textContent = text;
 }
@@ -65,11 +79,13 @@ async function scan() {
   }
 
   if (!response || !response.ok) {
+    capturedUrl = safeHttpUrl(tab.url);
     setStatus("当前页面不受支持：可以直接粘贴 JD 后发送");
     return;
   }
 
   const lead = response.lead || {};
+  capturedUrl = safeHttpUrl(lead.url) || safeHttpUrl(tab.url);
   fields.company.value = lead.company || "";
   fields.role.value = lead.role || "";
   fields.jd.value = lead.jd || "";
@@ -90,10 +106,16 @@ async function scan() {
 }
 
 async function send() {
+  let url = capturedUrl;
+  if (!url) {
+    const tab = await activeTab();
+    url = safeHttpUrl(tab && tab.url);
+  }
   const lead = {
     company: fields.company.value.trim(),
     role: fields.role.value.trim(),
     jd: fields.jd.value.trim(),
+    ...(url ? { url } : {}),
   };
   if (!lead.jd) {
     setResult("JD 不能为空", "error");

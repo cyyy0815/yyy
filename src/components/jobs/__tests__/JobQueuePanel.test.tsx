@@ -103,6 +103,33 @@ describe("JobQueuePanel", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("导入带链接的岗位时把链接写入投递记录，供自动投递使用", async () => {
+    render(<JobQueuePanel {...baseProps} />);
+    fireEvent.click(
+      document.querySelector<HTMLButtonElement>('[data-qa="job-import-open"]') as HTMLButtonElement,
+    );
+    await screen.findByRole("dialog");
+
+    setTextareaValue(
+      [
+        "甲公司 | 前端工程师",
+        "负责 React 与 TypeScript 前端开发。",
+        "链接：https://www.zhipin.com/job_detail/1.html",
+      ].join("\n"),
+    );
+    const submit = document.querySelector<HTMLButtonElement>(
+      '[data-qa="job-import-submit"]',
+    );
+    await waitFor(() => expect(submit?.disabled).toBe(false));
+    fireEvent.click(submit as HTMLButtonElement);
+
+    await waitFor(() => expect(readStored()).toHaveLength(1));
+    expect(readStored()[0].applyUrl).toBe(
+      "https://www.zhipin.com/job_detail/1.html",
+    );
+    expect(readStored()[0].jd).not.toContain("链接：");
+  });
+
   it("移除岗位走统一确认弹窗：取消保留，确认后移除", async () => {
     seed([application()]);
     render(<JobQueuePanel {...baseProps} />);

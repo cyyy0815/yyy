@@ -64,10 +64,12 @@ function scoreTone(score: number): string {
 
 const IMPORT_PLACEHOLDER = `某科技 | 高级前端工程师
 负责中后台系统开发，要求 3 年以上经验，熟悉 React、TypeScript 与工程化。
+链接：https://www.zhipin.com/job_detail/example-1.html
 
 ---
 某金融 | Java 后端工程师
-负责交易系统，要求熟悉 Spring Boot、MySQL、Redis 与微服务。`;
+负责交易系统，要求熟悉 Spring Boot、MySQL、Redis 与微服务。
+链接：https://www.lagou.com/jobs/example-2.html`;
 
 export function JobQueuePanel({
   resume,
@@ -308,6 +310,8 @@ export function JobQueuePanel({
       company: lead.company,
       role: lead.role,
       jd: lead.jd,
+      applyUrl: lead.url ?? "",
+      note: lead.url ? `来源：${lead.url}` : "",
     }));
     if (!update((current) => [...created, ...current])) {
       setNotice("导入失败：浏览器存储不可用或空间已满");

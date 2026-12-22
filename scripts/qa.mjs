@@ -6011,15 +6011,21 @@ const demoState = await demoPage.evaluate(() => {
     name: stored.basic?.name ?? "",
     jobs: applications.length,
     rowCount: rows.length,
+    withUrl: applications.filter(
+      (app) =>
+        /^https?:\/\//.test(app.applyUrl ?? "") &&
+        String(app.note ?? "").includes(app.applyUrl),
+    ).length,
     scores: rows.map((row) => Number(row.innerText.trim().split("\n")[0])),
     jdLength: (localStorage.getItem("resume-workshop:jd") ?? "").length,
   };
 });
 expect(
-  "演示场景载入简历与 6 个岗位并按匹配度排序",
+  "演示场景载入简历与 6 个带岗位链接的岗位并按匹配度排序",
   demoState.name === "小林" &&
     demoState.jobs === 6 &&
     demoState.rowCount === 6 &&
+    demoState.withUrl === 6 &&
     demoState.scores.length === 6 &&
     demoState.scores.every(
       (score, index) => index === 0 || demoState.scores[index - 1] >= score,
@@ -6180,8 +6186,12 @@ const capturedApplication = await capturePage.evaluate(() => {
   return apps.find((app) => app.company === "书签公司") ?? null;
 });
 expect(
-  "粘贴采集的岗位可加入待投清单",
-  Boolean(capturedApplication) && capturedApplication.role === "React 工程师",
+  "粘贴采集的岗位可加入待投清单并保留岗位链接",
+  Boolean(capturedApplication) &&
+    capturedApplication.role === "React 工程师" &&
+    capturedApplication.applyUrl ===
+      "https://www.zhipin.com/job_detail/qa-bookmarklet-1.html" &&
+    String(capturedApplication.note).includes(capturedApplication.applyUrl),
   JSON.stringify(capturedApplication),
 );
 

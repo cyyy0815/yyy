@@ -78,6 +78,22 @@ describe("parseJobLeads", () => {
     expect(result.leads).toHaveLength(0);
     expect(result.error).toContain("JD 正文");
   });
+
+  it("识别单独的「链接：」行并从 JD 正文中移除", () => {
+    const result = parseJobLeads(
+      "某科技 | 前端\n熟悉 React。\n链接：https://www.zhipin.com/job_detail/1.html",
+    );
+    expect(result.leads[0].url).toBe("https://www.zhipin.com/job_detail/1.html");
+    expect(result.leads[0].jd).toBe("熟悉 React。");
+  });
+
+  it("忽略非 http(s) 的链接行，保留在正文中", () => {
+    const result = parseJobLeads(
+      "某科技 | 前端\n熟悉 React。\n链接：javascript:alert(1)",
+    );
+    expect(result.leads[0].url).toBeUndefined();
+    expect(result.leads[0].jd).toContain("javascript:alert(1)");
+  });
 });
 
 describe("formatJobLeads", () => {
@@ -97,5 +113,20 @@ describe("formatJobLeads", () => {
     const parsed = parseJobLeads(formatJobLeads(leads));
     expect(parsed.error).toBeUndefined();
     expect(parsed.leads).toEqual(leads);
+  });
+
+  it("带链接的岗位格式化后再解析仍保留链接", () => {
+    const leads = [
+      {
+        company: "A 公司",
+        role: "前端",
+        jd: "熟悉 React。",
+        url: "https://www.lagou.com/jobs/2.html",
+      },
+      { company: "B 公司", role: "后端", jd: "熟悉 Java。" },
+    ];
+    const text = formatJobLeads(leads);
+    expect(text).toContain("链接：https://www.lagou.com/jobs/2.html");
+    expect(parseJobLeads(text).leads).toEqual(leads);
   });
 });

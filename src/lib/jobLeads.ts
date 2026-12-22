@@ -1,10 +1,12 @@
+import { safeApplicationUrl } from "./applications";
+
 /**
  * 批量导入岗位：把一段粘贴文本拆成多条「公司 / 岗位 / JD」。
  *
  * 约定：
  * - 用一行 `---`（3 个及以上短横线或等号）分隔多条；
  * - 每段第一行写「公司 | 岗位」，也可以只写岗位名；
- * - 其余内容都是 JD 正文。
+ * - 其余内容都是 JD 正文，可额外带一行「链接：https://…」岗位地址。
  *
  * 不在这里做匹配打分，只负责把文本收敛成结构化数据。
  */
@@ -13,6 +15,8 @@ export type ParsedJobLead = {
   company: string;
   role: string;
   jd: string;
+  /** 岗位详情 / 投递页链接，自动投递需要；可选，仅接受 http(s)。 */
+  url?: string;
 };
 
 export type ParseJobLeadsResult = {
@@ -28,9 +32,16 @@ export const MAX_LEADS_PER_IMPORT = 50;
 export const MAX_LEAD_JD_CHARS = 8000;
 const MAX_TITLE_CHARS = 100;
 const SEPARATOR = /^\s*(?:-{3,}|={3,})\s*$/m;
+const LINK_LINE = /^(?:链接|岗位链接|来源)\s*[:：]\s*(\S+)\s*$/;
+const LINK_PREFIX = "链接：";
 
 function asTitle(value: string): string {
   return value.trim().slice(0, MAX_TITLE_CHARS);
+}
+
+function leadLink(value: string): string {
+  const url = safeApplicationUrl(value);
+  return url || "";
 }
 
 export function parseJobLeads(text: string): ParseJobLeadsResult {
@@ -66,7 +77,23 @@ export function parseJobLeads(text: string): ParseJobLeadsResult {
       bodyLines = lines.slice(1);
     }
 
-    const jd = bodyLines.join("\n").trim().slice(0, MAX_LEAD_JD_CHARS);
+    // 扩展 / 批量文本可以把岗位链接单独写成一行「链接：https://…」，
+    // 提取后不进入 JD 正文，自动投递时才知道要打开哪个页面。
+    let url = "";
+    const jdLines: string[] = [];
+    for (const line of bodyLines) {
+      const match = LINK_LINE.exec(line.trim());
+      if (match && !url) {
+        const link = leadLink(match[1]);
+        if (link) {
+          url = link;
+          continue;
+        }
+      }
+      jdLines.push(line);
+    }
+
+    const jd = jdLines.join("\n").trim().slice(0, MAX_LEAD_JD_CHARS);
     if (!jd) {
       skipped += 1;
       continue;
@@ -77,7 +104,7 @@ export function parseJobLeads(text: string): ParseJobLeadsResult {
       continue;
     }
 
-    leads.push({ company, role, jd });
+    leads.push(url ? { company, role, jd, url } : { company, role, jd });
   }
 
   if (leads.length === 0) {
@@ -102,7 +129,10 @@ export function formatJobLeads(leads: ParsedJobLead[]): string {
       const header = [lead.company.trim(), lead.role.trim()]
         .filter(Boolean)
         .join(" | ");
-      return [header, lead.jd.trim()].filter(Boolean).join("\n");
+      const link = lead.url ? leadLink(lead.url) : "";
+      return [header, lead.jd.trim(), link ? `${LINK_PREFIX}${link}` : ""]
+        .filter(Boolean)
+        .join("\n");
     })
     .join("\n---\n");
 }

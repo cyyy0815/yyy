@@ -6,6 +6,7 @@
  * 桥只负责排队与通知，弹窗与导入仍由待投清单决定。
  */
 import { MAX_LEAD_JD_CHARS, type ParsedJobLead } from "./jobLeads";
+import { safeApplicationUrl } from "./applications";
 
 export const JOB_BRIDGE_SOURCE = "resume-workshop-extension";
 const MAX_COMPANY_CHARS = 100;
@@ -23,10 +24,12 @@ export function parseBridgeLead(payload: unknown): ParsedJobLead | null {
   const source = payload as Record<string, unknown>;
   const jd = asText(source.jd, MAX_LEAD_JD_CHARS);
   if (!jd) return null;
+  const url = safeApplicationUrl(source.url);
   return {
     company: asText(source.company, MAX_COMPANY_CHARS),
     role: asText(source.role, MAX_ROLE_CHARS),
     jd,
+    ...(url ? { url } : {}),
   };
 }
 
