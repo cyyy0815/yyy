@@ -16,4 +16,15 @@ describe("buildBookmarklet", () => {
     const code = buildBookmarklet("http://localhost:3000");
     expect(code).toContain('"http://localhost:3000"');
   });
+
+  it("压缩成单行后仍可作为脚本解析（注释不会吞掉后续代码）", () => {
+    const code = buildBookmarklet("http://localhost:3000");
+    expect(() => new Function(code.replace(/^javascript:/, ""))).not.toThrow();
+  });
+
+  it("采集链接时优先取职位详情页而不是公司主页", () => {
+    const code = buildBookmarklet("http://localhost:3000");
+    expect(code).toContain("detailPaths[host]");
+    expect(code).toContain("if (!fallback) fallback = url.href");
+  });
 });

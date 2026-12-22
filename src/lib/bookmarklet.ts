@@ -303,11 +303,11 @@ function bookmarkletMain(appOrigin: string) {
 
     function clean(value: string, max: number): string {
       return String(value || "")
-        // BOSS 把薪资数字映射到 U+E031..U+E03A：减去 0xE001 就是 0..9。
+        /* BOSS 把薪资数字映射到 U+E031..U+E03A：减去 0xE001 就是 0..9。 */
         .replace(/[\uE031-\uE03A]/g, function (char) {
           return String.fromCharCode(char.charCodeAt(0) - 0xe001);
         })
-        // 其余私有区字形没有可靠映射，清掉避免显示方框。
+        /* 其余私有区字形没有可靠映射，清掉避免显示方框。 */
         .replace(/[\uE000-\uF8FF]/g, "")
         .replace(/[□�]/g, "")
         .replace(/\s+/g, " ")
@@ -322,25 +322,40 @@ function bookmarkletMain(appOrigin: string) {
           const value = textOf(root.querySelector(selectors[i]));
           const cleaned = clean(value, max);
           if (cleaned) return cleaned;
-        } catch (error) {
-          // 某个候选选择器写错时继续尝试下一个
+        } catch {
+          /* 某个候选选择器写错时继续尝试下一个 */
         }
       }
       return "";
     }
 
     function firstHref(root: Element, selectors: string[]): string {
+      let fallback = "";
       for (let i = 0; i < selectors.length; i += 1) {
+        let links: NodeListOf<Element>;
         try {
-          const link = root.querySelector(selectors[i]) as HTMLAnchorElement | null;
-          if (!link || !link.getAttribute("href")) continue;
-          const url = new URL(link.getAttribute("href") || "", location.href);
-          if (url.protocol === "http:" || url.protocol === "https:") return url.href;
-        } catch (error) {
-          // 继续尝试下一个
+          links = root.querySelectorAll(selectors[i]);
+        } catch {
+          /* 某个候选选择器写错时继续尝试下一个 */
+          continue;
+        }
+        for (let j = 0; j < links.length; j += 1) {
+          try {
+            const raw = links[j].getAttribute("href") || "";
+            if (!raw || /^\s*(javascript:|mailto:|tel:|#)/i.test(raw)) continue;
+            const url = new URL(raw, location.href);
+            if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+            /* 优先取指向职位详情的链接；卡片里常见的「公司主页」等链接只作兜底。 */
+            if (detailPaths[host] && detailPaths[host].test(url.pathname)) {
+              return url.href;
+            }
+            if (!fallback) fallback = url.href;
+          } catch {
+            /* 继续尝试下一个 */
+          }
         }
       }
-      return "";
+      return fallback;
     }
 
     function firstAttr(
@@ -357,8 +372,8 @@ function bookmarkletMain(appOrigin: string) {
             const value = clean(node.getAttribute(attributes[a]) || "", max);
             if (value) return value;
           }
-        } catch (error) {
-          // ignore
+        } catch {
+          /* ignore */
         }
       }
       return "";
@@ -370,8 +385,8 @@ function bookmarkletMain(appOrigin: string) {
           const node = root.querySelector(selectors[i]);
           const alt = clean(node?.getAttribute("alt") || "", max);
           if (alt && !/logo|icon|头像/i.test(alt)) return alt;
-        } catch (error) {
-          // ignore
+        } catch {
+          /* ignore */
         }
       }
       return "";
@@ -384,12 +399,12 @@ function bookmarkletMain(appOrigin: string) {
         for (let f = 0; f < found.length; f += 1) {
           if (cards.indexOf(found[f]) < 0) cards.push(found[f]);
         }
-      } catch (error) {
-        // ignore
+      } catch {
+        /* ignore */
       }
     }
 
-    // 新版站点经常整体换 class；没有命中时，从职位详情链接向上找卡片容器。
+    /* 新版站点经常整体换 class；没有命中时，从职位详情链接向上找卡片容器。 */
     if (cards.length === 0) {
       const linkSelectors =
         host === "www.zhaopin.com" || host === "sou.zhaopin.com"
@@ -403,7 +418,7 @@ function bookmarkletMain(appOrigin: string) {
           for (let l = 0; l < links.length && cards.length < 40; l += 1) {
             const link = links[l];
             const rawHref = link.getAttribute("href") || "";
-            // 书签自己的 javascript: 地址里包含选择器字符串，不能当成职位链接。
+            /* 书签自己的 javascript: 地址里包含选择器字符串，不能当成职位链接。 */
             if (/^\s*javascript:/i.test(rawHref)) continue;
             const text = clean(textOf(link), 100);
             if (!text) continue;
@@ -415,8 +430,8 @@ function bookmarkletMain(appOrigin: string) {
             if (textOf(container).trim().length < 10) continue;
             if (cards.indexOf(container) < 0) cards.push(container);
           }
-        } catch (error) {
-          // ignore
+        } catch {
+          /* ignore */
         }
       }
     }
@@ -440,7 +455,7 @@ function bookmarkletMain(appOrigin: string) {
 
       let role = firstText(card, rule.role, 100);
       if (!role && host === "www.lagou.com") {
-        // 拉勾的岗位名类名带构建哈希，选择器失效时取卡片第一行可见文本。
+        /* 拉勾的岗位名类名带构建哈希，选择器失效时取卡片第一行可见文本。 */
         const lines = textOf(card)
           .split(/\n+/)
           .map(function (line) {
@@ -501,7 +516,7 @@ function bookmarkletMain(appOrigin: string) {
           50,
         );
       }
-      // 如果薪资候选里仍有未映射的混淆字符，再从卡片纯文本里找一次。
+      /* 如果薪资候选里仍有未映射的混淆字符，再从卡片纯文本里找一次。 */
       if (!salary || !/[0-9]/.test(salary)) {
         const plain = clean(textOf(card), 5000);
         const match =
@@ -510,7 +525,7 @@ function bookmarkletMain(appOrigin: string) {
           ) || plain.match(/\d{1,3}(?:\.\d+)?\s*[kK]\s*以上/i);
         if (match) salary = clean(match[0], 50);
       }
-      // 混淆字形被清掉后可能只剩 "K" / "-K"，没有数字就不要展示。
+      /* 混淆字形被清掉后可能只剩 "K" / "-K"，没有数字就不要展示。 */
       if (!/[0-9]/.test(salary)) salary = "";
       const tags: string[] = [];
       for (let t = 0; t < rule.tags.length; t += 1) {
@@ -521,13 +536,13 @@ function bookmarkletMain(appOrigin: string) {
             if (tag && tags.indexOf(tag) < 0) tags.push(tag);
             if (tags.length >= 8) break;
           }
-        } catch (error) {
-          // ignore
+        } catch {
+          /* ignore */
         }
         if (tags.length >= 8) break;
       }
       if (tags.length === 0) {
-        // 类名不可靠时，从卡片里带分隔符的标签行兜底（拉勾常见「A | B | C」）。
+        /* 类名不可靠时，从卡片里带分隔符的标签行兜底（拉勾常见「A | B | C」）。 */
         const lines = textOf(card)
           .split(/\n+/)
           .map(function (line) {
@@ -551,7 +566,7 @@ function bookmarkletMain(appOrigin: string) {
         try {
           const parsed = new URL(url);
           key = parsed.hostname + parsed.pathname.replace(/\/+$/, "");
-        } catch (error) {
+        } catch {
           key = url;
         }
       } else {
@@ -589,7 +604,7 @@ function bookmarkletMain(appOrigin: string) {
       let ok = false;
       try {
         ok = document.execCommand("copy");
-      } catch (error) {
+      } catch {
         ok = false;
       }
       area.remove();
@@ -608,8 +623,8 @@ function bookmarkletMain(appOrigin: string) {
             },
           );
         }
-      } catch (error) {
-        // ignore
+      } catch {
+        /* ignore */
       }
       return Promise.resolve(fallbackCopy(text));
     }
