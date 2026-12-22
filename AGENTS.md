@@ -18,3 +18,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - 验证时带上随机 query 或使用无痕窗口，避免 CDN / Service Worker 缓存造成误判。
 - 若 3–5 分钟后线上仍是旧版本：先看部署平台的构建日志 / 是否触发构建；没有新部署则检查集成或手动触发。
 - 浏览器侧残留旧版通常是 Service Worker / Cache Storage：只清 Service Worker 与 Cache Storage，不要点 Clear site data（会删 localStorage 里的简历）。
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
